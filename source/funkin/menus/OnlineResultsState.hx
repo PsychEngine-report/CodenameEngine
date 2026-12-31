@@ -33,7 +33,6 @@ class OnlineResultsState extends MusicBeatState {
 	var spotlight:FlxSprite;
 	var dim:FlxSprite;
 	var titleText:FunkinText;
-	var infoText:FunkinText;
 	var chatBox:ChatBox;
 	var disableInput:Bool = true;
 	var camScrollOrigin:Array<Float> = [120, 130];
@@ -106,11 +105,6 @@ class OnlineResultsState extends MusicBeatState {
 		back.alpha = 0;
 		back.cameras = [camHUD];
 		add(back);
-
-		infoText = new FunkinText(0, FlxG.height - 88, FlxG.width, "", 18);
-		infoText.alignment = CENTER;
-		infoText.cameras = [camHUD];
-		add(infoText);
 
 		var state = Online.getRoomState();
 		var players:Array<{sid:String, player:Player}> = Online.getPlayers();
@@ -197,15 +191,6 @@ class OnlineResultsState extends MusicBeatState {
 			lc.profileBox.updatePositions();
 		}
 		cam.zoom = maxOffset > 1 ? 0.6 : 0.7;
-
-		var condLabel = switch (winCondition) {
-			case 0: Online.tr("results.highestAccuracy", "Highest Accuracy");
-			case 1: Online.tr("results.highestScore", "Highest Score");
-			case 2: Online.tr("results.leastMisses", "Least Misses");
-			case 3: Online.tr("results.mostFp", "Most FP");
-			default: Online.tr("results.highestCombo", "Highest Combo");
-		};
-		infoText.text = Online.tr("results.winCondition", "Win condition: {0}", [condLabel]) + "   -   " + Online.tr("results.returnHint", "BACKSPACE / ENTER to return to lobby");
 
 		if (!isTie) {
 			if (state.teamMode) {

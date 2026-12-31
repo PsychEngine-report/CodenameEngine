@@ -118,8 +118,14 @@ class PlayState extends MusicBeatState
 	private var onlineChatBox:funkin.online.ChatBox = null;
 	private var onlineLeavePie:funkin.online.LeavePie = null;
 	public var onlinePaused:Bool = false;
+	public var onlineHealthOffset:Float = 0;
 	private var onlinePlayerChars:Map<String, Array<Character>> = new Map();
 	private var onlineCloneByKey:Map<String, Character> = new Map();
+	private var onlineCharacterSyncEntries:Array<Dynamic> = [];
+	private var onlineCharacterSyncSettings:Map<String, Bool> = new Map();
+	private var onlineCharacterAnimSyncDisabled:Map<String, Bool> = new Map();
+	private var onlineSourceOffsets:Map<Character, Float> = new Map();
+	private var onlineCharacterSlotRefs:Array<Dynamic> = [];
 	private var onlineHideGF:Bool = false;
 
 	/**
@@ -668,7 +674,7 @@ class PlayState extends MusicBeatState
 	private function get_health():Float {
 		if (online && funkin.online.Online.isConnected() && funkin.online.Online.getRoomState() != null) {
 			var h:Dynamic = funkin.online.Online.getRoomState().health;
-			if (h != null) return @:bypassAccessor health = FlxMath.bound(cast h, 0, maxHealth);
+			if (h != null) return @:bypassAccessor health = FlxMath.bound(cast h + onlineHealthOffset, 0, maxHealth);
 		}
 		return health;
 	}
@@ -678,6 +684,17 @@ class PlayState extends MusicBeatState
 			if (h != null) v = cast h;
 		}
 		return health = FlxMath.bound(v, 0, maxHealth);
+	}
+	public function addOnlineHealthDelta(delta:Float) {
+		if (online && funkin.online.Online.isConnected() && funkin.online.Online.getRoomState() != null) {
+			var h:Dynamic = funkin.online.Online.getRoomState().health;
+			if (h != null) {
+				onlineHealthOffset += delta;
+				@:bypassAccessor health = FlxMath.bound(cast h + onlineHealthOffset, 0, maxHealth);
+				return;
+			}
+		}
+		health += delta;
 	}
 	private inline function set_maxHealth(v:Float) {
 		if (healthBar != null && healthBar.max == maxHealth) healthBar.setRange(healthBar.min, v);
@@ -1004,6 +1021,7 @@ class PlayState extends MusicBeatState
 
 		if (Flags.DEFAULT_HEALTH != null) health = Flags.DEFAULT_HEALTH;
 		else health = maxHealth / 2;
+		if (online) onlineHealthOffset = 0;
 
 		iconArray.push(iconP1 = new HealthIcon(boyfriend != null ? boyfriend.getIcon() : Flags.DEFAULT_HEALTH_ICON, true));
 		iconArray.push(iconP2 = new HealthIcon(dad != null ? dad.getIcon() : Flags.DEFAULT_HEALTH_ICON, false));
@@ -1634,6 +1652,7 @@ class PlayState extends MusicBeatState
 			if (online && onlineWaitingForStart) updateOnlineWaiting(elapsed);
 			super.update(elapsed);
 			scripts.callOne("postUpdate", elapsed);
+			updateOnlineCharacterSync();
 			return;
 		}
 
@@ -1727,6 +1746,7 @@ class PlayState extends MusicBeatState
 		super.update(elapsed);
 
 		scripts.callOne("postUpdate", elapsed);
+		updateOnlineCharacterSync();
 	}
 
 	override function draw() {
@@ -2031,6 +2051,7 @@ class PlayState extends MusicBeatState
 						oldChar.kill();
 					}
 					strumLine.characters[event.params[1]] = newChar;
+					if (online) syncOnlineCharactersAfterChange(oldChar, newChar, event.params[0], event.params[1]);
 					newChar.scripts.event("onCharacterChange", scriptEvent);
 
 					//refresh icons
@@ -2740,6 +2761,9 @@ class PlayState extends MusicBeatState
 		if (!online || strumLines == null) return;
 		onlinePlayerChars.clear();
 		onlineCloneByKey.clear();
+		onlineCharacterSyncEntries = [];
+		onlineSourceOffsets.clear();
+		onlineCharacterSlotRefs = [];
 		var players = funkin.online.Online.getPlayers();
 		if (players.length == 0) return;
 		var selfSID = funkin.online.Online.getSelfSID();
@@ -2779,7 +2803,11 @@ class PlayState extends MusicBeatState
 			}
 			if (refs.length == 0) continue;
 
-			for (r in refs) r.char.x += baseOx * step;
+			for (r in refs) {
+				r.char.x += baseOx * step;
+				onlineSourceOffsets.set(r.char, baseOx * step);
+				onlineCharacterSlotRefs.push({char: r.char, lineIdx: r.lineIdx, charIdx: r.charIdx});
+			}
 
 			registerOnlinePlayerCharacters(baseOwner.sid, refs, null);
 			for (entry in sidePlayers) {
@@ -2790,6 +2818,9 @@ class PlayState extends MusicBeatState
 					var clone = new Character(r.x + ox * step, r.y, r.char.curCharacter, r.char.isPlayer);
 					clone.scale.set(r.char.scale.x, r.char.scale.y);
 					clone.flipX = r.char.flipX;
+					clone.angle = r.char.angle;
+					clone.skew.copyFrom(r.char.skew);
+					clone.zoomFactor = r.char.zoomFactor;
 					clone.scrollFactor.copyFrom(r.char.scrollFactor);
 					clone.alpha = r.char.alpha;
 					clone.antialiasing = r.char.antialiasing;
@@ -2798,15 +2829,298 @@ class PlayState extends MusicBeatState
 					clone.playerOffsets = r.char.playerOffsets;
 					clone.danceOnBeat = r.char.danceOnBeat;
 					clone.centeredCamera = r.char.centeredCamera;
+					if (r.char.cameras != null) clone.cameras = r.char.cameras.copy();
 					var baseIndex = members.indexOf(r.char);
 					if (baseIndex >= 0) insert(baseIndex + 1, clone); else add(clone);
 					clones.push(clone);
+					onlineCharacterSyncEntries.push({
+						clone: clone,
+						source: r.char,
+						sid: entry.sid,
+						ownerSid: baseOwner.sid,
+						lineIdx: r.lineIdx,
+						charIdx: r.charIdx,
+						dx: clone.x - r.char.x,
+						dy: clone.y - r.char.y,
+						customAnim: null
+					});
 					var key:String = entry.sid + "|" + r.lineIdx + "|" + r.charIdx;
 					onlineCloneByKey.set(key, clone);
 				}
 				onlinePlayerChars.set(entry.sid, clones);
 			}
+
+			var ownerOrder = sidePlayers.copy();
+			ownerOrder.sort(function(a, b) {
+				var ao:Float = a.player.ox == null ? 0 : cast a.player.ox;
+				var bo:Float = b.player.ox == null ? 0 : cast b.player.ox;
+				if (ao < bo) return -1;
+				if (ao > bo) return 1;
+				if (a.sid < b.sid) return -1;
+				if (a.sid > b.sid) return 1;
+				return 0;
+			});
+			if (ownerOrder.length > 1) {
+				var canonicalOrder:Array<String> = [];
+				for (i in 0...ownerOrder.length) canonicalOrder.push(ownerOrder[ownerOrder.length - 1 - i].sid);
+				for (r in refs) {
+					var orderedChars:Array<Character> = [];
+					for (sid in canonicalOrder) {
+						var c = onlineCloneByKey.get(sid + "|" + r.lineIdx + "|" + r.charIdx);
+						if (c != null) orderedChars.push(c);
+					}
+					if (orderedChars.length <= 1) continue;
+					var targetIndex:Int = members.length;
+					for (c in orderedChars) {
+						var idx = members.indexOf(c);
+						if (idx >= 0 && idx < targetIndex) targetIndex = idx;
+					}
+					for (c in orderedChars) remove(c, true);
+					for (i in 0...orderedChars.length) insert(targetIndex + i, orderedChars[i]);
+				}
+			}
 		}
+	}
+	public function setOnlineCharacterSync(sid:String, enabled:Bool):Void {
+		if (sid == null) return;
+		onlineCharacterSyncSettings.set(sid, enabled);
+		if (enabled) updateOnlineCharacterSync();
+	}
+	public function isOnlineCharacterSyncEnabled(sid:String):Bool {
+		if (sid == null) return true;
+		return !onlineCharacterSyncSettings.exists(sid) || onlineCharacterSyncSettings.get(sid);
+	}
+	public function setOnlineCharacterSyncForSide(isBfSide:Bool, enabled:Bool):Void {
+		if (!online || !funkin.online.Online.isConnected()) return;
+		for (p in funkin.online.Online.getPlayers())
+			if (p.player.bfSide == isBfSide) setOnlineCharacterSync(p.sid, enabled);
+	}
+	public function setOnlineCharacterSyncAll(enabled:Bool):Void {
+		if (!online || !funkin.online.Online.isConnected()) return;
+		for (p in funkin.online.Online.getPlayers()) setOnlineCharacterSync(p.sid, enabled);
+	}
+	public function setOnlineCharacterAnimSync(animName:String, enabled:Bool):Void {
+		if (animName == null || animName == "") return;
+		if (enabled) onlineCharacterAnimSyncDisabled.remove(animName);
+		else onlineCharacterAnimSyncDisabled.set(animName, true);
+		if (online && funkin.online.Online.isConnected()) updateOnlineCharacterSync();
+	}
+	public function isOnlineCharacterAnimSyncEnabled(animName:String):Bool {
+		if (animName == null || animName == "") return true;
+		return !onlineCharacterAnimSyncDisabled.exists(animName);
+	}
+	private function copyOnlineCloneProperties(source:Character, clone:Character):Void {
+		clone.scale.copyFrom(source.scale);
+		clone.flipX = source.flipX;
+		clone.flipY = source.flipY;
+		clone.angle = source.angle;
+		clone.skew.copyFrom(source.skew);
+		clone.zoomFactor = source.zoomFactor;
+		clone.angleFactor = source.angleFactor;
+		clone.scrollFactor.copyFrom(source.scrollFactor);
+		clone.alpha = source.alpha;
+		clone.antialiasing = source.antialiasing;
+		clone.cameraOffset.copyFrom(source.cameraOffset);
+		clone.globalOffset.copyFrom(source.globalOffset);
+		clone.extraOffset.copyFrom(source.extraOffset);
+		clone.playerOffsets = source.playerOffsets;
+		clone.danceOnBeat = source.danceOnBeat;
+		clone.centeredCamera = source.centeredCamera;
+		clone.cameras = source.cameras;
+		clone.color = source.color;
+		clone.blend = source.blend;
+		clone.shader = source.shader;
+		clone.shaderEnabled = source.shaderEnabled;
+		clone.visible = source.visible;
+		clone.origin.copyFrom(source.origin);
+		clone.offset.copyFrom(source.offset);
+		clone.health = source.health;
+	}
+	private function reorderOnlineCharacterGroup(isBfSide:Bool, lineIdx:Int, charIdx:Int):Void {
+		if (!funkin.online.Online.isConnected()) return;
+		var sidePlayers = [];
+		for (p in funkin.online.Online.getPlayers())
+			if (p.player.bfSide == isBfSide) sidePlayers.push(p);
+		if (sidePlayers.length <= 1) return;
+		sidePlayers.sort(function(a, b) {
+			var ao:Float = a.player.ox == null ? 0 : cast a.player.ox;
+			var bo:Float = b.player.ox == null ? 0 : cast b.player.ox;
+			if (ao < bo) return -1;
+			if (ao > bo) return 1;
+			if (a.sid < b.sid) return -1;
+			if (a.sid > b.sid) return 1;
+			return 0;
+		});
+		var orderedChars:Array<Character> = [];
+		for (i in 0...sidePlayers.length) {
+			var sid:String = sidePlayers[sidePlayers.length - 1 - i].sid;
+			var c = onlineCloneByKey.get(sid + "|" + lineIdx + "|" + charIdx);
+			if (c != null) orderedChars.push(c);
+		}
+		if (orderedChars.length <= 1) return;
+		var targetIndex:Int = members.length;
+		for (c in orderedChars) {
+			var idx = members.indexOf(c);
+			if (idx >= 0 && idx < targetIndex) targetIndex = idx;
+		}
+		for (c in orderedChars) remove(c, true);
+		for (i in 0...orderedChars.length) insert(targetIndex + i, orderedChars[i]);
+	}
+	private function syncOnlineCharactersAfterChange(oldChar:Character, newChar:Character, lineIdx:Dynamic, charIdx:Dynamic):Void {
+		if (oldChar == null || newChar == null) return;
+		var sourceOffset:Float = onlineSourceOffsets.exists(oldChar) ? onlineSourceOffsets.get(oldChar) : 0;
+		if (Math.abs(newChar.x - oldChar.x) > 1) newChar.x += sourceOffset;
+		onlineSourceOffsets.remove(oldChar);
+		onlineSourceOffsets.set(newChar, sourceOffset);
+
+		for (slot in onlineCharacterSlotRefs)
+			if (slot.char == oldChar) slot.char = newChar;
+		for (arr in onlinePlayerChars)
+			for (i in 0...arr.length) if (arr[i] == oldChar) arr[i] = newChar;
+		for (key in onlineCloneByKey.keys())
+			if (onlineCloneByKey.get(key) == oldChar) onlineCloneByKey.set(key, newChar);
+
+		var lidx:Int = Std.int(lineIdx);
+		var cidx:Int = Std.int(charIdx);
+		for (entry in onlineCharacterSyncEntries) {
+			if (entry.source != oldChar) continue;
+			entry.source = newChar;
+			var oldClone:Character = entry.clone;
+			if (oldClone == null) continue;
+			var newClone:Character = new Character(newChar.x + entry.dx, newChar.y + entry.dy, newChar.curCharacter, newChar.isPlayer);
+			copyOnlineCloneProperties(newChar, newClone);
+			newClone.x = newChar.x + entry.dx;
+			newClone.y = newChar.y + entry.dy;
+			var idx:Int = members.indexOf(oldClone);
+			remove(oldClone, true);
+			oldClone.kill();
+			if (idx >= 0) insert(idx, newClone); else add(newClone);
+			var arr = onlinePlayerChars.get(entry.sid);
+			if (arr != null)
+				for (i in 0...arr.length) if (arr[i] == oldClone) arr[i] = newClone;
+			onlineCloneByKey.set(entry.sid + "|" + lidx + "|" + cidx, newClone);
+			entry.clone = newClone;
+			entry.customAnim = null;
+		}
+		var line = (lidx >= 0 && lidx < strumLines.members.length) ? strumLines.members[lidx] : null;
+		var isBfSide:Bool = line != null && line.data != null && line.data.type == 1;
+		reorderOnlineCharacterGroup(isBfSide, lidx, cidx);
+	}
+	private function updateOnlineCharacterSources() {
+		if (!online) return;
+		var guard:Int = 0;
+		while (guard++ < 8) {
+			var changed:Bool = false;
+			for (slot in onlineCharacterSlotRefs) {
+				var line = (slot.lineIdx >= 0 && slot.lineIdx < strumLines.members.length) ? strumLines.members[slot.lineIdx] : null;
+				if (line == null || line.characters == null || slot.charIdx >= line.characters.length) continue;
+				var current:Character = line.characters[slot.charIdx];
+				if (current != null && current != slot.char) {
+					syncOnlineCharactersAfterChange(slot.char, current, slot.lineIdx, slot.charIdx);
+					changed = true;
+					break;
+				}
+			}
+			if (!changed) break;
+		}
+	}
+	private static inline function onlinePointChanged(a:FlxPoint, b:FlxPoint):Bool {
+		return a.x != b.x || a.y != b.y;
+	}
+	private static function onlineCamerasChanged(a:Array<FlxCamera>, b:Array<FlxCamera>):Bool {
+		if (a == b) return false;
+		if (a == null || b == null) return true;
+		if (a.length != b.length) return true;
+		for (i in 0...a.length) if (a[i] != b[i]) return true;
+		return false;
+	}
+	private function updateOnlineCharacterSync() {
+		if (!online) return;
+		updateOnlineCharacterSources();
+		for (entry in onlineCharacterSyncEntries) {
+			var clone:Character = entry.clone;
+			var source:Character = entry.source;
+			if (clone == null || source == null) continue;
+			if (!isOnlineCharacterSyncEnabled(entry.sid) || !isOnlineCharacterSyncEnabled(entry.ownerSid)) continue;
+
+			var targetX:Float = source.x + entry.dx;
+			var targetY:Float = source.y + entry.dy;
+			if (clone.x != targetX) clone.x = targetX;
+			if (clone.y != targetY) clone.y = targetY;
+			if (clone.visible != source.visible) clone.visible = source.visible;
+			if (onlinePointChanged(clone.scale, source.scale)) clone.scale.copyFrom(source.scale);
+			if (clone.angle != source.angle) clone.angle = source.angle;
+			if (clone.flipX != source.flipX) clone.flipX = source.flipX;
+			if (clone.flipY != source.flipY) clone.flipY = source.flipY;
+			if (onlinePointChanged(clone.origin, source.origin)) clone.origin.copyFrom(source.origin);
+			if (onlinePointChanged(clone.offset, source.offset)) clone.offset.copyFrom(source.offset);
+			if (onlinePointChanged(clone.skew, source.skew)) clone.skew.copyFrom(source.skew);
+			if (onlinePointChanged(clone.scrollFactor, source.scrollFactor)) clone.scrollFactor.copyFrom(source.scrollFactor);
+			if (onlinePointChanged(clone.cameraOffset, source.cameraOffset)) clone.cameraOffset.copyFrom(source.cameraOffset);
+			if (onlinePointChanged(clone.globalOffset, source.globalOffset)) clone.globalOffset.copyFrom(source.globalOffset);
+			if (onlinePointChanged(clone.extraOffset, source.extraOffset)) clone.extraOffset.copyFrom(source.extraOffset);
+			if (clone.zoomFactor != source.zoomFactor) clone.zoomFactor = source.zoomFactor;
+			if (clone.angleFactor != source.angleFactor) clone.angleFactor = source.angleFactor;
+			if (clone.antialiasing != source.antialiasing) clone.antialiasing = source.antialiasing;
+			if (clone.blend != source.blend) clone.blend = source.blend;
+			if (clone.shader != source.shader) clone.shader = source.shader;
+			if (clone.shaderEnabled != source.shaderEnabled) clone.shaderEnabled = source.shaderEnabled;
+			if (onlineCamerasChanged(clone.cameras, source.cameras)) clone.cameras = source.cameras;
+			if (clone.playerOffsets != source.playerOffsets) clone.playerOffsets = source.playerOffsets;
+			if (clone.danceOnBeat != source.danceOnBeat) clone.danceOnBeat = source.danceOnBeat;
+			if (clone.centeredCamera != source.centeredCamera) clone.centeredCamera = source.centeredCamera;
+			if (clone.health != source.health) clone.health = source.health;
+
+			if (!source.isMissing && !clone.isMissing) {
+				if (clone.alpha != source.alpha) clone.alpha = source.alpha;
+				if (clone.color != source.color) clone.color = source.color;
+				var st = source.colorTransform;
+				var ct = clone.colorTransform;
+				if (ct.redMultiplier != st.redMultiplier) ct.redMultiplier = st.redMultiplier;
+				if (ct.greenMultiplier != st.greenMultiplier) ct.greenMultiplier = st.greenMultiplier;
+				if (ct.blueMultiplier != st.blueMultiplier) ct.blueMultiplier = st.blueMultiplier;
+				if (ct.alphaMultiplier != st.alphaMultiplier) ct.alphaMultiplier = st.alphaMultiplier;
+				if (ct.redOffset != st.redOffset) ct.redOffset = st.redOffset;
+				if (ct.greenOffset != st.greenOffset) ct.greenOffset = st.greenOffset;
+				if (ct.blueOffset != st.blueOffset) ct.blueOffset = st.blueOffset;
+				if (ct.alphaOffset != st.alphaOffset) ct.alphaOffset = st.alphaOffset;
+			}
+
+			var sourceAnim:String = source.getAnimName();
+			var isBaseAnim:Bool = isBaseGlobalCharacterAnim(sourceAnim);
+			var isAnimSyncDisabled:Bool = sourceAnim != null && !isOnlineCharacterAnimSyncEnabled(sourceAnim);
+			if (!isBaseAnim && !isAnimSyncDisabled) {
+				if (clone.getAnimName() != sourceAnim && clone.hasAnimation(sourceAnim))
+					clone.playAnim(sourceAnim, true);
+				if (source.animation != null && source.animation.curAnim != null
+					&& clone.animation != null && clone.animation.curAnim != null
+					&& clone.getAnimName() == sourceAnim
+					&& clone.animation.curAnim.curFrame != source.animation.curAnim.curFrame)
+					clone.animation.curAnim.curFrame = source.animation.curAnim.curFrame;
+				entry.customAnim = sourceAnim;
+			} else if (!isAnimSyncDisabled && entry.customAnim != null) {
+				if (clone.getAnimName() == entry.customAnim && sourceAnim != null && clone.hasAnimation(sourceAnim)) {
+					clone.playAnim(sourceAnim, true);
+					if (source.animation != null && source.animation.curAnim != null
+						&& clone.animation != null && clone.animation.curAnim != null
+						&& clone.getAnimName() == sourceAnim
+						&& clone.animation.curAnim.curFrame != source.animation.curAnim.curFrame)
+						clone.animation.curAnim.curFrame = source.animation.curAnim.curFrame;
+				}
+				entry.customAnim = null;
+			}
+			if (onlinePointChanged(clone.offset, source.offset)) clone.offset.copyFrom(source.offset);
+		}
+	}
+	private static function isBaseGlobalCharacterAnim(name:String):Bool {
+		if (name == null || name == "") return true;
+		if (name.startsWith("sing") || name.startsWith("dance") || name.startsWith("idle") || name.startsWith("combo")) return true;
+		return name == "miss" || name == "hurt"
+			|| name == "hey" || name == "hey-alt"
+			|| name == "taunt" || name == "taunt-alt"
+			|| name == "ready" || name == "sad" || name == "scared" || name == "cheer"
+			|| name == "firstDeath" || name == "deathLoop" || name == "deathConfirm"
+			|| name == "gameover" || name == "gameOver" || name == "lose" || name == "win" || name == "tie";
 	}
 	private function registerOnlinePlayerCharacters(sid:String, refs:Array<Dynamic>, clones:Array<Character>) {
 		var arr:Array<Character> = [];
@@ -2848,7 +3162,7 @@ class PlayState extends MusicBeatState
 		});
 		funkin.online.Online.onMessage("custom", function(message:Dynamic) {
 			if (message == null || !(message is Array)) return;
-			gameAndCharsCall("onCustomMessage", message);
+			gameAndCharsCall("onCustomMessage", [message]);
 		});
 		funkin.online.Online.onMessage("strumPlay", function(data:Dynamic) {
 			if (!(data is Array) || (data:Array<Dynamic>).length < 2) return;

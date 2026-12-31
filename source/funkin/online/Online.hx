@@ -120,6 +120,30 @@ class Online {
 		return PlayState.instance.getOnlineCharacterForPlayer(sid, lineIdx, charIdx);
 	}
 
+	public static function setCharacterSync(sid:String, enabled:Bool):Void {
+		if (PlayState.instance != null) PlayState.instance.setOnlineCharacterSync(sid, enabled);
+	}
+	public static function isCharacterSyncEnabled(sid:String):Bool {
+		return PlayState.instance == null ? true : PlayState.instance.isOnlineCharacterSyncEnabled(sid);
+	}
+	public static function setCharacterSyncForSide(isBfSide:Bool, enabled:Bool):Void {
+		if (PlayState.instance != null) PlayState.instance.setOnlineCharacterSyncForSide(isBfSide, enabled);
+	}
+	public static function setCharacterSyncAll(enabled:Bool):Void {
+		if (PlayState.instance != null) PlayState.instance.setOnlineCharacterSyncAll(enabled);
+	}
+	public static function setCharacterAnimSync(animName:String, enabled:Bool):Void {
+		if (PlayState.instance != null) PlayState.instance.setOnlineCharacterAnimSync(animName, enabled);
+	}
+	public static function disableCharacterAnimSync(animName:String):Void {
+		setCharacterAnimSync(animName, false);
+	}
+	public static function enableCharacterAnimSync(animName:String):Void {
+		setCharacterAnimSync(animName, true);
+	}
+	public static function isCharacterAnimSyncEnabled(animName:String):Bool {
+		return PlayState.instance == null ? true : PlayState.instance.isOnlineCharacterAnimSyncEnabled(animName);
+	}
 	public static function getPlayerAccuracyPercent(player:Player):Float {
 		if (player == null) return 0;
 		var sicks = (player.sicks : Float), goods = (player.goods : Float), bads = (player.bads : Float), shits = (player.shits : Float), misses = (player.misses : Float);
