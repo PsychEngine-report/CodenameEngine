@@ -123,10 +123,15 @@ class ModsFolder {
 	public static function getModsList(?sortingOptions:ModSortingOptions):Array<String> {
 		var mods:Array<String> = [];
 		#if MOD_SUPPORT
-		// Mods directory does not exist yet, create it
-		if (!FileSystem.exists(modsPath)) FileSystem.createDirectory(modsPath);
-		
-		final modsList:Array<String> = FileSystem.readDirectory(modsPath);
+		// Mods directory does not exist yet, create it (fall back to ./mods if path is invalid/unwritable)
+		if (!FileSystem.exists(modsPath)) {
+			try FileSystem.createDirectory(modsPath) catch (_:Dynamic) {
+				modsPath = "./mods/";
+				try if (!FileSystem.exists(modsPath)) FileSystem.createDirectory(modsPath) catch (_:Dynamic) {}
+			}
+		}
+		if (!FileSystem.exists(modsPath)) return mods;
+		final modsList:Array<String> = try FileSystem.readDirectory(modsPath) catch (_:Dynamic) [];
 
 		if (modsList == null || modsList.length <= 0) return mods;
 

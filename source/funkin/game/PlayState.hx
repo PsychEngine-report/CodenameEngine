@@ -100,6 +100,28 @@ class PlayState extends MusicBeatState
 	 */
 	public var scripts:ScriptPack;
 
+	// ONLINE
+	public var online:Bool = false;
+	public var onlineSID:String = null;
+	public var onlineWaitingForStart:Bool = false;
+	public var onlineCanEndSong:Bool = false;
+	public var onlineEndedSent:Bool = false;
+	public var onlineLastHold:Bool = false;
+	public var onlineLastComboSent:Int = 0;
+	public var onlineMaxCombo:Int = 0;
+	public var onlineReadySent:Bool = false;
+	public var onlineReadyText:FunkinText = null;
+	public var onlineCam:FlxCamera = null;
+	private var onlineAutoReadyDelay:Float = 0.4;
+	private var onlineScoreTexts:Map<String, FunkinText> = new Map();
+	private var onlineScoreTimer:Float = 0;
+	private var onlineChatBox:funkin.online.ChatBox = null;
+	private var onlineLeavePie:funkin.online.LeavePie = null;
+	public var onlinePaused:Bool = false;
+	private var onlinePlayerChars:Map<String, Array<Character>> = new Map();
+	private var onlineCloneByKey:Map<String, Character> = new Map();
+	private var onlineHideGF:Bool = false;
+
 	/**
 	 * Array of all the players in the stage.
 	 */
@@ -266,7 +288,7 @@ class PlayState extends MusicBeatState
 	/**
 	 * Current health. Goes from 0 to maxHealth (defaults to 2).
 	 */
-	public var health(default, set):Float = 1;
+	@:isVar public var health(get, set):Float = 1;
 
 	/**
 	 * Maximum health the player can have. Defaults to 2.
@@ -643,8 +665,20 @@ class PlayState extends MusicBeatState
 			comboBreaks = true;
 	}
 
-	private inline function set_health(v:Float)
+	private function get_health():Float {
+		if (online && funkin.online.Online.isConnected() && funkin.online.Online.getRoomState() != null) {
+			var h:Dynamic = funkin.online.Online.getRoomState().health;
+			if (h != null) return @:bypassAccessor health = FlxMath.bound(cast h, 0, maxHealth);
+		}
+		return health;
+	}
+	private inline function set_health(v:Float) {
+		if (online && funkin.online.Online.isConnected() && funkin.online.Online.getRoomState() != null) {
+			var h:Dynamic = funkin.online.Online.getRoomState().health;
+			if (h != null) v = cast h;
+		}
 		return health = FlxMath.bound(v, 0, maxHealth);
+	}
 	private inline function set_maxHealth(v:Float) {
 		if (healthBar != null && healthBar.max == maxHealth) healthBar.setRange(healthBar.min, v);
 		maxHealth = v;
@@ -713,6 +747,15 @@ class PlayState extends MusicBeatState
 		// SCRIPTING & DATA INITIALIZATION
 		#if REGION
 		instance = this;
+
+		online = funkin.online.Online.isConnected();
+		onlineSID = online ? funkin.online.Online.getSelfSID() : null;
+		if (online) {
+			var self = funkin.online.Online.getSelf();
+			if (self != null) opponentMode = !self.bfSide;
+			playCutscenes = false;
+			validScore = false;
+		}
 		if (FlxG.sound.music != null) FlxG.sound.music.stop();
 
 		PauseSubState.script = Flags.DEFAULT_PAUSE_SCRIPT;
@@ -874,6 +917,11 @@ class PlayState extends MusicBeatState
 
 		add(strumLines);
 
+		if (online) {
+			setupOnlineStrumLines();
+			updateOnlineHideGF();
+		}
+
 		splashHandler = new SplashHandler();
 		add(splashHandler);
 
@@ -1004,7 +1052,11 @@ class PlayState extends MusicBeatState
 	}
 
 	@:dox(hide) public override function createPost() {
-		startCutscene("", cutscene, null, true);
+		if (online) {
+			inCutscene = true;
+			onlineWaitingForStart = true;
+			setupOnlineMessages();
+		} else startCutscene("", cutscene, null, true);
 		super.createPost();
 
 		updateDiscordPresence();
@@ -1017,6 +1069,33 @@ class PlayState extends MusicBeatState
 		__updateNote_event = EventManager.get(NoteUpdateEvent);
 
 		gameAndCharsCall("postCreate", null, "gamePostCreate");
+
+		if (online) {
+			funkin.online.OnlineClient.sendStatus("In-Game");
+			onlineCam = new FlxCamera();
+			onlineCam.bgColor.alpha = 0;
+			FlxG.cameras.add(onlineCam, false);
+
+			onlineReadyText = new FunkinText(0, 230, FlxG.width, "", 22);
+			onlineReadyText.alignment = CENTER;
+			onlineReadyText.scrollFactor.set();
+			onlineReadyText.cameras = [onlineCam];
+			add(onlineReadyText);
+
+			onlineChatBox = new funkin.online.ChatBox(onlineCam, null, 150);
+			add(onlineChatBox);
+
+			onlineLeavePie = new funkin.online.LeavePie(function() {
+				if (FlxG.keys.pressed.F1) {
+					funkin.online.OnlineClient.leave("Left the room");
+					FlxG.switchState(new funkin.menus.OnlineMenuState());
+				} else {
+					funkin.online.OnlineClient.send("requestEndSong");
+				}
+			});
+			onlineLeavePie.cameras = [onlineCam];
+			add(onlineLeavePie);
+		}
 	}
 
 	/**
@@ -1168,6 +1247,7 @@ class PlayState extends MusicBeatState
 		if (Flags.CHANGE_WINDOW_TITLE_PLAYSTATE) WindowUtils.resetAffixes();
 		SaveWarning.reset();
 
+		if (online) funkin.online.Online.clearListeners();
 		instance = null;
 
 		if (Note.__customNoteTypeExists != null) Note.__customNoteTypeExists.clear();
@@ -1306,6 +1386,7 @@ class PlayState extends MusicBeatState
 	{
 		var event = gameAndCharsEvent("onSubstateClose", EventManager.get(StateEvent).recycle(subState));
 		if (event.cancelled) return;
+		if (online) onlinePaused = false;
 
 		if (paused)
 		{
@@ -1384,6 +1465,31 @@ class PlayState extends MusicBeatState
 	public function pauseGame() {
 		var e = gameAndCharsEvent("onGamePause", EventManager.get(PauseGameEvent).recycle([], allowGitaroo));
 		if (e.cancelled) return;
+
+		if (online) {
+			if (onlinePaused || subState is PauseSubState) return;
+			onlinePaused = true;
+			if (onlineLastHold) {
+				onlineLastHold = false;
+				funkin.online.OnlineClient.send("noteHold", false);
+			}
+			openSubState(new PauseSubState(["Resume", "Exit to lobby", "Leave room"], function(ev:funkin.backend.scripting.events.NameEvent) {
+				if (ev.name == "Exit to lobby") {
+					ev.cancelled = true;
+					funkin.online.OnlineClient.send("requestEndSong");
+					if (subState != null) closeSubState();
+					else onlinePaused = false;
+				} else if (ev.name == "Leave room") {
+					ev.cancelled = true;
+					if (subState != null) closeSubState();
+					else onlinePaused = false;
+					funkin.online.OnlineClient.leave("Left the room");
+					FlxG.switchState(new funkin.menus.OnlineMenuState());
+				}
+			}, e.excludeList, true));
+			updateDiscordPresence();
+			return;
+		}
 
 		persistentUpdate = false;
 		persistentDraw = true;
@@ -1525,6 +1631,7 @@ class PlayState extends MusicBeatState
 		scripts.callOne("update", elapsed);
 
 		if (inCutscene) {
+			if (online && onlineWaitingForStart) updateOnlineWaiting(elapsed);
 			super.update(elapsed);
 			scripts.callOne("postUpdate", elapsed);
 			return;
@@ -1566,7 +1673,10 @@ class PlayState extends MusicBeatState
 		while(events.length > 0 && events.last().time <= Conductor.songPosition)
 			executeEvent(events.pop());
 
-		if (controls.PAUSE && startedCountdown && canPause)
+		var __chatFocused:Bool = onlineChatBox != null && onlineChatBox.focused;
+		var __chatConsumedPause:Bool = onlineChatBox != null && onlineChatBox.consumedPause;
+		if (onlineChatBox != null) onlineChatBox.consumedPause = false;
+		if (controls.PAUSE && startedCountdown && canPause && !onlinePaused && !__chatFocused && !__chatConsumedPause)
 			pauseGame();
 
 		if (generatedMusic)
@@ -1576,16 +1686,38 @@ class PlayState extends MusicBeatState
 			updateCamZoom();
 
 		// RESET = Quick Game Over Screen
-		if (startedCountdown && controls.RESET)
+		if (startedCountdown && controls.RESET && !online)
 			gameOver();
 
-		if (health <= 0 && canDie)
-			gameOver(boyfriend);
-		else if (health >= maxHealth && canDadDie)
-			gameOver(dad);
+		if (!online) {
+			if (health <= 0 && canDie)
+				gameOver(boyfriend);
+			else if (health >= maxHealth && canDadDie)
+				gameOver(dad);
+		}
 
-		if (!inCutscene)
-			keyShit();
+		if (online && !inCutscene) {
+			if (!onlinePaused && !__chatFocused) updateOnlineHold();
+			updateOnlineHideGF();
+			updateOnlineScoreboard(elapsed);
+		}
+		if (!inCutscene && !onlinePaused && !__chatFocused) {
+			if (controls.TAUNT) {
+				var altSuffix = FlxG.keys.pressed.ALT ? '-alt' : '';
+				var tauntAnim = 'taunt' + altSuffix;
+				for (char in getOnlineLocalActingCharacters()) char.playAnim(tauntAnim, true);
+				if (online) funkin.online.OnlineClient.send("charPlay", [tauntAnim]);
+			}
+		}
+
+		if (!inCutscene) {
+			if (onlinePaused || __chatFocused) {
+				// Keep notes moving while paused/typing in chat, only block player input.
+				for (line in strumLines.members) if (line != null) line.updateNotes();
+			} else {
+				keyShit();
+			}
+		}
 
 		#if debug
 		if (generatedMusic && FlxG.keys.justPressed.ONE)
@@ -1995,6 +2127,16 @@ class PlayState extends MusicBeatState
 	 */
 	public function endSong():Void
 	{
+		if (online && !onlineCanEndSong) {
+			if (!onlineEndedSent) {
+				onlineEndedSent = true;
+				if (inst != null) inst.onComplete = null;
+				funkin.online.OnlineClient.send("updateSongFP", Math.round(accuracy < 0 ? 0 : accuracy * Math.max(1, accuracyPressedNotes) * 10));
+				funkin.online.OnlineClient.send("updateMaxCombo", onlineMaxCombo);
+				funkin.online.OnlineClient.send("playerEnded");
+			}
+			return;
+		}
 		if (gameAndCharsEvent("onSongEnd", new CancellableEvent()).cancelled) return;
 		endingSong = true;
 		canPause = false;
@@ -2068,6 +2210,8 @@ class PlayState extends MusicBeatState
 		}
 		else if (chartingMode)
 			FlxG.switchState(new funkin.editors.charter.Charter(SONG.meta.name, difficulty, variation, false));
+		else if (online)
+			FlxG.switchState(new funkin.menus.OnlineResultsState());
 		else
 			FlxG.switchState(new FreeplayState());
 	}
@@ -2127,6 +2271,16 @@ class PlayState extends MusicBeatState
 			return;
 		}
 
+		var __onlineLocalLine:Bool = online && strumLine != null && !strumLine.cpu;
+		if (__onlineLocalLine) {
+			if (event.score != 0) funkin.online.OnlineClient.send("addScore", event.score);
+			if (event.misses > 0) funkin.online.OnlineClient.send("addMiss");
+			if (hasNote) {
+				var lineIdx = strumLines.members.indexOf(strumLine);
+				funkin.online.OnlineClient.send("noteMiss", [note.strumTime, note.strumID, note.isSustainNote, lineIdx, note.noteData, note.noteType]);
+			}
+		}
+
 		if (strumLine != null) strumLine.addHealth(event.healthGain);
 		if (gf != null && event.gfSad && gf.hasAnimation(event.gfSadAnim))
 			gf.playAnim(event.gfSadAnim, event.forceGfAnim, MISS);
@@ -2156,6 +2310,7 @@ class PlayState extends MusicBeatState
 
 				if(event.stunned) char.stunned = true;
 				char.playSingAnim(event.direction, event.animSuffix, MISS, event.forceAnim);
+				if (__onlineLocalLine && strumLine != null) sendOnlineCharPlay(char, strumLine, event.direction, event.animSuffix, false);
 			}
 		}
 
@@ -2211,6 +2366,7 @@ class PlayState extends MusicBeatState
 			}
 		}
 
+		var __onlineLocalLine:Bool = online && strumLine != null && !strumLine.cpu;
 		var event:NoteHitEvent;
 		if (strumLine != null && !strumLine.cpu)
 			event = EventManager.get(NoteHitEvent).recycle(rating.breaksCombo, !note.isSustainNote, !note.isSustainNote, null, null, null, note, strumLine.characters, true, note.noteType, note.animSuffix.getDefault(note.strumID < strumLine.members.length ? strumLine.members[note.strumID].animSuffix : strumLine.animSuffix), "game/score/", "", note.strumID, rating.score, note.isSustainNote ? null : rating.accuracy, rating.health, rating.name, Options.splashesEnabled && !note.isSustainNote && rating.splash, null, null, null, null, null, iconP1, true);
@@ -2224,6 +2380,13 @@ class PlayState extends MusicBeatState
 		note.noSustainClip = !event.clipSustain;
 
 		if (!event.cancelled) {
+			if (__onlineLocalLine) {
+				if (!note.isSustainNote && event.player) {
+					if (event.countScore && event.score != 0) funkin.online.OnlineClient.send("addScore", event.score);
+					funkin.online.OnlineClient.send("addHitJudge", event.rating);
+				}
+			}
+
 			if (!note.isSustainNote) {
 				if (event.countScore) songScore += event.score;
 				if (event.accuracy != null) {
@@ -2259,8 +2422,10 @@ class PlayState extends MusicBeatState
 
 			if (!event.animCancelled)
 				for(char in event.characters)
-					if (char != null)
+					if (char != null) {
 						char.playSingAnim(event.direction, event.animSuffix, SING, event.forceAnim);
+						if (__onlineLocalLine && strumLine != null) sendOnlineCharPlay(char, strumLine, event.direction, event.animSuffix, false);
+					}
 
 			if (event.note.__strum != null) {
 				if (!event.strumGlowCancelled) event.note.__strum.press(event.note.strumTime);
@@ -2282,6 +2447,21 @@ class PlayState extends MusicBeatState
 
 		if (event.deleteNote) strumLine.deleteNote(note);
 		else note.updateSustainClip();
+
+		if (__onlineLocalLine && strumLine != null) {
+			var lineIdx = strumLines.members.indexOf(strumLine);
+			funkin.online.OnlineClient.send("noteHit", [
+				note.strumTime, note.strumID, note.isSustainNote, event.rating, note.noteType,
+				strumLine.notes.members.indexOf(note), true, lineIdx, note.noteData, note.noteType
+			]);
+			if (!event.strumGlowCancelled)
+				funkin.online.OnlineClient.send("strumPlay", ["confirm", note.strumID, 0, lineIdx, note.noteData]);
+			if (combo > onlineMaxCombo) onlineMaxCombo = combo;
+			if (combo > onlineLastComboSent) {
+				onlineLastComboSent = combo;
+				funkin.online.OnlineClient.send("updateMaxCombo", onlineMaxCombo);
+			}
+		}
 
 		gameAndCharsEvent("onPostNoteHit", event);
 	}
@@ -2457,6 +2637,431 @@ class PlayState extends MusicBeatState
 			var script = Script.create(file);
 			if (!Flags.DISPATCH_DUMMY_SCRIPT && script is DummyScript) return;
 			scripts.add(script);
+		}
+	}
+
+	// ONLINE HELPERS
+	public function getOnlineStrumLinesForSide(isBfSide:Bool):Array<StrumLine> {
+		var arr:Array<StrumLine> = [];
+		if (strumLines == null) return arr;
+		for (strumLine in strumLines.members) {
+			if (strumLine == null || strumLine.data == null) continue;
+			var type:Int = strumLine.data.type;
+			if (type == 2) continue; // additional/custom lines are not tied to BF/Dad side
+			if ((type == 1) == isBfSide) arr.push(strumLine);
+		}
+		return arr;
+	}
+	public function getLocalStrumLines():Array<StrumLine> {
+		var arr:Array<StrumLine> = [];
+		if (strumLines == null) return arr;
+		for (strumLine in strumLines.members) if (strumLine != null && !strumLine.cpu) arr.push(strumLine);
+		return arr;
+	}
+	public function getOnlineStrumLinesForPlayer(sid:String):Array<StrumLine> {
+		var player = funkin.online.Online.getPlayer(sid);
+		return getOnlineStrumLinesForSide(player == null ? funkin.online.Online.playsAsBF() : player.bfSide);
+	}
+	public function getOnlineCharactersForSide(isBfSide:Bool):Array<Character> {
+		var chars:Array<Character> = [];
+		for (strumLine in getOnlineStrumLinesForSide(isBfSide))
+			for (char in strumLine.characters) if (char != null && !chars.contains(char)) chars.push(char);
+		return chars;
+	}
+	public function getOnlineCharactersForPlayer(sid:String):Array<Character> {
+		if (onlinePlayerChars.exists(sid)) return onlinePlayerChars.get(sid).copy();
+		var player = funkin.online.Online.getPlayer(sid);
+		return getOnlineCharactersForSide(player == null ? funkin.online.Online.playsAsBF() : player.bfSide);
+	}
+	public function getOnlineLocalActingCharacters():Array<Character> {
+		var sid = funkin.online.Online.getSelfSID();
+		if (online && sid != null && onlinePlayerChars.exists(sid)) return onlinePlayerChars.get(sid).copy();
+		var arr:Array<Character> = [];
+		if (strumLines != null) for (sl in strumLines.members) {
+			if (sl == null || sl.cpu || sl.characters == null) continue;
+			for (c in sl.characters) if (c != null && !arr.contains(c)) arr.push(c);
+		}
+		return arr;
+	}
+	public function getOnlineCharacterForPlayer(sid:String, lineIdx:Int = -1, charIdx:Int = -1):Character {
+		if (sid != null && lineIdx >= 0 && charIdx >= 0) {
+			var key:String = sid + "|" + lineIdx + "|" + charIdx;
+			if (onlineCloneByKey.exists(key)) return onlineCloneByKey.get(key);
+		}
+		if (sid != null && onlinePlayerChars.exists(sid) && onlinePlayerChars.get(sid).length > 0)
+			return onlinePlayerChars.get(sid)[0];
+		return null;
+	}
+	public function getOnlineStrumLineByIndex(index:Int):StrumLine {
+		if (strumLines == null || index < 0 || index >= strumLines.members.length) return null;
+		return strumLines.members[index];
+	}
+	public function sendOnlineCharPlay(char:Character, strumLine:StrumLine, direction:Int, animSuffix:String, isGf:Bool = false, special:Bool = false) {
+		if (!online || char == null || strumLine == null) return;
+		var lineIdx = strumLines.members.indexOf(strumLine);
+		var charIdx = strumLine.characters == null ? -1 : strumLine.characters.indexOf(char);
+		funkin.online.OnlineClient.send("charPlay", [isGf ? "sad" : char.getSingAnim(direction, animSuffix), isGf, special, lineIdx, charIdx]);
+	}
+	private function updateOnlineHideGF() {
+		if (!online || strumLines == null || !funkin.online.Online.isConnected()) return;
+		var state = funkin.online.Online.getRoomState();
+		if (state == null) return;
+		var hide:Bool = state.hideGF == true;
+		if (hide == onlineHideGF && !hide) return;
+		onlineHideGF = hide;
+		for (line in strumLines.members) {
+			if (line == null || line.data == null || line.data.type != 2) continue;
+			if (line.characters != null) for (c in line.characters) if (c != null) c.visible = !hide;
+		}
+	}
+	private function setupOnlineStrumLines() {
+		var hasRemoteBF = false, hasRemoteDad = false;
+		for (p in funkin.online.Online.getPlayers()) {
+			if (p.sid == onlineSID) continue;
+			if (p.player.bfSide) hasRemoteBF = true; else hasRemoteDad = true;
+		}
+		// Any side controlled by another player is driven by that player's messages.
+		for (strumLine in strumLines.members) {
+			if (strumLine == null || strumLine.data == null) continue;
+			strumLine.onlineRemote = false;
+			if (strumLine.data.type == 2) {
+				strumLine.cpu = true;
+				continue;
+			}
+			var isBfSide = strumLine.data.type == 1;
+			var localPlaysSide = isBfSide == funkin.online.Online.playsAsBF();
+			// Only the local player's side accepts local input; the other side is remote/CPU.
+			strumLine.cpu = !localPlaysSide;
+			if (!localPlaysSide && (isBfSide ? hasRemoteBF : hasRemoteDad)) strumLine.onlineRemote = true;
+		}
+		setupOnlineCharacters();
+	}
+	private function setupOnlineCharacters() {
+		if (!online || strumLines == null) return;
+		onlinePlayerChars.clear();
+		onlineCloneByKey.clear();
+		var players = funkin.online.Online.getPlayers();
+		if (players.length == 0) return;
+		var selfSID = funkin.online.Online.getSelfSID();
+		var localSide = funkin.online.Online.playsAsBF();
+
+		for (isBfSide in [false, true]) {
+			var sidePlayers = [];
+			for (entry in players) if (entry.player.bfSide == isBfSide) sidePlayers.push(entry);
+			if (sidePlayers.length == 0) continue;
+			var sideLines = getOnlineStrumLinesForSide(isBfSide);
+			if (sideLines.length == 0) continue;
+
+			var baseOwner:{sid:String, player:funkin.online.schema.Player} = null;
+			if (localSide == isBfSide) for (entry in sidePlayers) if (entry.sid == selfSID) baseOwner = entry;
+			if (baseOwner == null) for (entry in sidePlayers) {
+				if (baseOwner == null) baseOwner = entry;
+				else {
+					var oz:Float = cast entry.player.ox;
+					var bz:Float = cast baseOwner.player.ox;
+					if (oz < bz) baseOwner = entry;
+				}
+			}
+			if (baseOwner == null) continue;
+			var baseOx:Float = baseOwner.player.ox == null ? 0 : cast baseOwner.player.ox;
+			var step:Float = isBfSide ? 250 : -250;
+
+			var refs:Array<{lineIdx:Int, charIdx:Int, char:Character, x:Float, y:Float}> = [];
+			for (lineIdx in 0...strumLines.members.length) {
+				var line = strumLines.members[lineIdx];
+				if (line == null || line.data == null || line.data.type == 2 || line.characters == null) continue;
+				if ((line.data.type == 1) != isBfSide) continue;
+				for (charIdx in 0...line.characters.length) {
+					var c = line.characters[charIdx];
+					if (c == null) continue;
+					refs.push({lineIdx: lineIdx, charIdx: charIdx, char: c, x: c.x, y: c.y});
+				}
+			}
+			if (refs.length == 0) continue;
+
+			for (r in refs) r.char.x += baseOx * step;
+
+			registerOnlinePlayerCharacters(baseOwner.sid, refs, null);
+			for (entry in sidePlayers) {
+				if (entry.sid == baseOwner.sid) continue;
+				var ox:Float = entry.player.ox == null ? 0 : cast entry.player.ox;
+				var clones:Array<Character> = [];
+				for (r in refs) {
+					var clone = new Character(r.x + ox * step, r.y, r.char.curCharacter, r.char.isPlayer);
+					clone.scale.set(r.char.scale.x, r.char.scale.y);
+					clone.flipX = r.char.flipX;
+					clone.scrollFactor.copyFrom(r.char.scrollFactor);
+					clone.alpha = r.char.alpha;
+					clone.antialiasing = r.char.antialiasing;
+					clone.cameraOffset.copyFrom(r.char.cameraOffset);
+					clone.globalOffset.copyFrom(r.char.globalOffset);
+					clone.playerOffsets = r.char.playerOffsets;
+					clone.danceOnBeat = r.char.danceOnBeat;
+					clone.centeredCamera = r.char.centeredCamera;
+					var baseIndex = members.indexOf(r.char);
+					if (baseIndex >= 0) insert(baseIndex + 1, clone); else add(clone);
+					clones.push(clone);
+					var key:String = entry.sid + "|" + r.lineIdx + "|" + r.charIdx;
+					onlineCloneByKey.set(key, clone);
+				}
+				onlinePlayerChars.set(entry.sid, clones);
+			}
+		}
+	}
+	private function registerOnlinePlayerCharacters(sid:String, refs:Array<Dynamic>, clones:Array<Character>) {
+		var arr:Array<Character> = [];
+		for (i in 0...refs.length) {
+			var r = refs[i];
+			var c:Character = clones != null ? clones[i] : r.char;
+			arr.push(c);
+			if (clones == null) onlineCloneByKey.set(sid + "|" + r.lineIdx + "|" + r.charIdx, c);
+		}
+		onlinePlayerChars.set(sid, arr);
+	}
+	private function findOnlineNote(strumLine:StrumLine, time:Float, noteData:Int, sustain:Bool):Note {
+		if (strumLine == null) return null;
+		var best:Note = null;
+		for (note in strumLine.notes.members) {
+			if (note == null || !note.exists) continue;
+			if (note.isSustainNote != sustain) continue;
+			if (note.noteData != noteData && note.strumID != noteData) continue;
+			var diff = Math.abs(note.strumTime - time);
+			if (diff <= 3 && (best == null || diff < Math.abs(best.strumTime - time))) best = note;
+		}
+		return best;
+	}
+	private function setupOnlineMessages() {
+		funkin.online.Online.clearListeners();
+		funkin.online.Online.onMessage("startSong", function(_) {
+			Logs.infos('[Online] Starting countdown');
+			if (inCutscene) inCutscene = false;
+			onlineWaitingForStart = false;
+			if (onlineReadyText != null) onlineReadyText.visible = false;
+			startCountdown();
+		});
+		funkin.online.Online.onMessage("endSong", function(_) {
+			Logs.infos('[Online] Server ended the song');
+			onlineCanEndSong = true;
+			funkin.online.OnlineClient.sendStatus("Results");
+			if (subState != null) closeSubState();
+			endSong();
+		});
+		funkin.online.Online.onMessage("custom", function(message:Dynamic) {
+			if (message == null || !(message is Array)) return;
+			gameAndCharsCall("onCustomMessage", message);
+		});
+		funkin.online.Online.onMessage("strumPlay", function(data:Dynamic) {
+			if (!(data is Array) || (data:Array<Dynamic>).length < 2) return;
+			var arr:Array<Dynamic> = data;
+			var sid:String = arr[0];
+			var msg:Array<Dynamic> = arr[1];
+			if (msg == null || msg.length < 2) return;
+			if (sid == onlineSID) return;
+			var player = funkin.online.Online.getPlayer(sid);
+			if (player == null) return;
+			var lineIdx:Int = (msg.length > 3 && msg[3] != null) ? Std.int(msg[3]) : -1;
+			var line:StrumLine = lineIdx >= 0 ? getOnlineStrumLineByIndex(lineIdx) : null;
+			if (line == null) {
+				var lines = getOnlineStrumLinesForSide(player.bfSide);
+				if (lines.length == 0) return;
+				line = lines[0];
+			}
+			if (!line.cpu) return; // local player controls this side.
+			var strumIdx:Int = Std.int(msg[1]);
+			var spr = line.members[strumIdx];
+			if (spr != null) {
+				var anim:String = Std.string(msg[0]);
+				spr.playAnim(anim, true);
+				if (anim == "confirm") spr.lastHit = Conductor.songPosition;
+			}
+			gameAndCharsCall("onOnlineStrumPlay", [sid, msg]);
+		});
+		funkin.online.Online.onMessage("charPlay", function(data:Dynamic) {
+			if (!(data is Array) || (data:Array<Dynamic>).length < 2) return;
+			var arr:Array<Dynamic> = data;
+			var sid:String = arr[0];
+			var msg:Array<Dynamic> = arr[1];
+			if (msg == null || msg.length < 1 || msg[0] == null) return;
+			var anim:String = Std.string(msg[0]);
+			var isGf:Bool = msg.length > 1 && msg[1] == true;
+			var special:Bool = msg.length > 2 && msg[2] == true;
+			if (isGf) {
+				if (gf != null) {
+					gf.playAnim(anim, true);
+				}
+			} else {
+				var lineIdx:Int = (msg.length > 3 && msg[3] != null) ? Std.int(msg[3]) : -1;
+				var charIdx:Int = (msg.length > 4 && msg[4] != null) ? Std.int(msg[4]) : -1;
+				var char:Character = getOnlineCharacterForPlayer(sid, lineIdx, charIdx);
+				if (char == null && lineIdx >= 0 && charIdx >= 0) {
+					var line = getOnlineStrumLineByIndex(lineIdx);
+					if (line != null && line.characters != null && charIdx < line.characters.length)
+						char = line.characters[charIdx];
+				}
+				if (char == null) {
+					var chars = getOnlineCharactersForPlayer(sid);
+					if (chars.length > 0) char = chars[0];
+				}
+				if (char != null) {
+					char.playAnim(anim, true);
+				}
+			}
+			gameAndCharsCall("onOnlineCharPlay", [sid, msg]);
+		});
+		funkin.online.Online.onMessage("noteHit", function(data:Dynamic) {
+			if (!(data is Array) || (data:Array<Dynamic>).length < 2) return;
+			var arr:Array<Dynamic> = data;
+			var sid:String = arr[0];
+			var msg:Array<Dynamic> = arr[1];
+			if (msg == null || msg.length < 3 || sid == onlineSID) return;
+			var player = funkin.online.Online.getPlayer(sid);
+			if (player == null) return;
+			var time:Float = cast msg[0];
+			var sustain:Bool = msg[2] == true;
+			var lineIdx:Int = (msg.length > 7 && msg[7] != null) ? Std.int(msg[7]) : -1;
+			var noteData:Int = (msg.length > 8 && msg[8] != null) ? Std.int(msg[8]) : Std.int(msg[1]);
+			var line:StrumLine = lineIdx >= 0 ? getOnlineStrumLineByIndex(lineIdx) : null;
+			if (line == null) {
+				var lines = getOnlineStrumLinesForSide(player.bfSide);
+				if (lines.length == 0) return;
+				line = lines[0];
+			}
+			gameAndCharsCall("onOnlineNoteHit", [sid, msg]);
+			// Teammates on the same side have their own note state; only mirror the other side.
+			if (!line.cpu || !line.onlineRemote) return;
+			var note = findOnlineNote(line, time, noteData, sustain);
+			if (note == null) return;
+			note.wasGoodHit = true;
+			var strumIdx = note.strumID;
+			var spr = line.members[strumIdx];
+			if (spr != null) {
+				spr.press(note.strumTime);
+				if (msg[3] != null) gameAndCharsCall("onOnlineRating", [sid, msg[3]]);
+			}
+			if (!sustain) line.deleteNote(note);
+			else note.updateSustainClip();
+		});
+		funkin.online.Online.onMessage("noteMiss", function(data:Dynamic) {
+			if (!(data is Array) || (data:Array<Dynamic>).length < 2) return;
+			var arr:Array<Dynamic> = data;
+			var sid:String = arr[0];
+			var msg:Array<Dynamic> = arr[1];
+			if (msg == null || msg.length < 3 || sid == onlineSID) return;
+			var player = funkin.online.Online.getPlayer(sid);
+			if (player == null) return;
+			var time:Float = cast msg[0];
+			var sustain:Bool = msg[2] == true;
+			var lineIdx:Int = (msg.length > 3 && msg[3] != null) ? Std.int(msg[3]) : -1;
+			var noteData:Int = (msg.length > 4 && msg[4] != null) ? Std.int(msg[4]) : Std.int(msg[1]);
+			var line:StrumLine = lineIdx >= 0 ? getOnlineStrumLineByIndex(lineIdx) : null;
+			if (line == null) {
+				var lines = getOnlineStrumLinesForSide(player.bfSide);
+				if (lines.length == 0) return;
+				line = lines[0];
+			}
+			gameAndCharsCall("onOnlineNoteMiss", [sid, msg]);
+			if (!line.cpu || !line.onlineRemote) return;
+			var note = findOnlineNote(line, time, noteData, sustain);
+			if (note != null) line.deleteNote(note);
+		});
+	}
+	private function sendOnlineReady() {
+		if (onlineReadySent || !online) return;
+		var self = funkin.online.Online.getSelf();
+		if (self == null || !self.hasSong) return;
+		onlineReadySent = true;
+		funkin.online.OnlineClient.send("playerReady");
+		funkin.online.OnlineClient.sendStatus("Ready - waiting for players");
+		Logs.infos('[Online] Local player confirmed ready');
+	}
+	private function updateOnlineWaiting(elapsed:Float) {
+		var self = funkin.online.Online.getSelf();
+		if (onlineReadyText == null) return;
+		var sb = new StringBuf();
+		sb.add("WAITING FOR ALL PLAYERS\n\n");
+		for (p in funkin.online.Online.getPlayers()) {
+			var pl = p.player;
+			var ready = pl.hasLoaded || pl.isReady || (p.sid == onlineSID && onlineReadySent);
+			var status = ready ? "READY" : (pl.hasSong ? "WAITING" : "MISSING CHART");
+			sb.add((p.sid == onlineSID ? "> " : "  ") + pl.name + " [" + (pl.bfSide ? "BF" : "DAD") + "] - " + status + "\n");
+		}
+		if (!onlineReadySent) {
+			if (self == null || !self.hasSong) sb.add("\nWaiting for chart verification...");
+			else sb.add("\nPress ACCEPT / ENTER to confirm you are ready");
+			if (funkin.backend.system.Main.onlineAutoStart && self != null && self.hasSong) {
+				onlineAutoReadyDelay -= elapsed;
+				if (onlineAutoReadyDelay <= 0) sendOnlineReady();
+			}
+		} else sb.add("\nYou are ready. Waiting for all players to load...");
+		if (funkin.online.OnlineClient.lastAlert != null && funkin.online.OnlineClient.lastAlert != "")
+			sb.add("\n\n" + funkin.online.OnlineClient.lastAlert);
+		onlineReadyText.text = sb.toString();
+		if (!onlineReadySent && self != null && self.hasSong && (controls.ACCEPT || FlxG.keys.justPressed.ENTER))
+			sendOnlineReady();
+	}
+
+	private function updateOnlineScoreboard(elapsed:Float) {
+		if (onlineCam == null) return;
+		onlineScoreTimer += elapsed;
+		if (onlineScoreTimer < 0.2) return;
+		onlineScoreTimer = 0;
+		var active:Map<String, Bool> = new Map();
+		var opponents:Array<{sid:String, text:FunkinText, ox:Float}> = [];
+		var bfs:Array<{sid:String, text:FunkinText, ox:Float}> = [];
+		for (p in funkin.online.Online.getPlayers()) {
+			active.set(p.sid, true);
+			var pl = p.player;
+			var text = onlineScoreTexts.get(p.sid);
+			if (text == null) {
+				text = new FunkinText(10, 10, 600, "", 16);
+				text.scrollFactor.set();
+				text.cameras = [onlineCam];
+				add(text);
+				onlineScoreTexts.set(p.sid, text);
+			}
+			text.text = (p.sid == onlineSID ? "> " : "") + pl.name + " [" + (pl.bfSide ? "BF" : "DAD") + "] Score " + pl.score + " | Miss " + pl.misses + " | Acc " + funkin.online.Online.getPlayerAccuracyPercent(pl) + "%" + (pl.hasEnded ? " | DONE" : "");
+			var ox:Float = pl.ox == null ? 0 : cast pl.ox;
+			if (pl.bfSide) bfs.push({sid:p.sid, text:text, ox:ox});
+			else opponents.push({sid:p.sid, text:text, ox:ox});
+		}
+		var removeList:Array<String> = [];
+		for (sid in onlineScoreTexts.keys()) if (!active.exists(sid)) removeList.push(sid);
+		for (sid in removeList) {
+			var text = onlineScoreTexts.get(sid);
+			onlineScoreTexts.remove(sid);
+			if (text != null) remove(text, true);
+		}
+		var maxW:Float = Math.min(600, FlxG.width * 0.47);
+		opponents.sort(function(a, b) return a.ox < b.ox ? -1 : (a.ox > b.ox ? 1 : 0));
+		bfs.sort(function(a, b) return a.ox < b.ox ? -1 : (a.ox > b.ox ? 1 : 0));
+		for (i in 0...opponents.length) {
+			var t = opponents[i].text;
+			t.fieldWidth = maxW;
+			t.alignment = LEFT;
+			t.x = 10;
+			t.y = 10 + i * 22;
+		}
+		for (i in 0...bfs.length) {
+			var t = bfs[i].text;
+			t.fieldWidth = maxW;
+			t.alignment = RIGHT;
+			t.x = FlxG.width - maxW - 10;
+			t.y = 10 + i * 22;
+		}
+	}
+
+	private function updateOnlineHold() {
+		var held = false;
+		for (strumLine in strumLines.members) {
+			if (strumLine == null || strumLine.cpu) continue;
+			for (spr in strumLine.members) {
+				if (spr != null && spr.__getPressed(strumLine)) { held = true; break; }
+			}
+			if (held) break;
+		}
+		if (held != onlineLastHold) {
+			onlineLastHold = held;
+			funkin.online.OnlineClient.send("noteHold", held);
 		}
 	}
 

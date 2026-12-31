@@ -130,6 +130,8 @@
 
 	<haxelib name="hscript-improved"/>
 	<haxelib name="hxWebSockets"/>
+	<haxelib name="colyseus"/>
+	<haxelib name="colyseus-websocket"/>
 
 	<haxelib name="markdown" unless="STRIPPED_COMPILE"/>
 

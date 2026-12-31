@@ -34,6 +34,7 @@ class Options
 	public static var fpsCounter:Bool = true;
 	public static var fpsCounterConductor:Bool = true;
 	public static var fpsCounterFlixel:Bool = true;
+	public static var fpsCounterNetwork:Bool = true;
 	public static var fpsCounterSystem:Bool = true;
 	public static var fpsCounterAssets:Bool = true;
 	public static var fpsCounterStats:Bool = true;
@@ -67,6 +68,12 @@ class Options
 	public static var allowConfigWarning:Bool = true;
 	public static var lastLoadedMod:String = null;
 	public static var disabledAddons:Array<String> = [];
+
+	/**
+	 * ONLINE
+	 */
+	public static var onlineNickname:String = "Player";
+	public static var onlineServer:String = null; // Optional custom server address (e.g. wss://host). Empty uses the official list.
 
 	/**
 	 * UPDATER SETTINGS
@@ -170,6 +177,7 @@ class Options
 	public static var P1_ACCEPT:Array<FlxKey> = [ENTER];
 	public static var P1_BACK:Array<FlxKey> = [BACKSPACE];
 	public static var P1_PAUSE:Array<FlxKey> = [ENTER];
+	public static var P1_TAUNT:Array<FlxKey> = [SPACE, T];
 	public static var P1_CHANGE_MODE:Array<FlxKey> = [TAB];
 
 	// Misc
@@ -205,6 +213,7 @@ class Options
 	public static var P2_ACCEPT:Array<FlxKey> = [SPACE];
 	public static var P2_BACK:Array<FlxKey> = [ESCAPE];
 	public static var P2_PAUSE:Array<FlxKey> = [ESCAPE];
+	public static var P2_TAUNT:Array<FlxKey> = [T];
 	public static var P2_CHANGE_MODE:Array<FlxKey> = [];
 
 	// Misc
@@ -240,6 +249,7 @@ class Options
 	public static var SOLO_ACCEPT(get, null):Array<FlxKey>;
 	public static var SOLO_BACK(get, null):Array<FlxKey>;
 	public static var SOLO_PAUSE(get, null):Array<FlxKey>;
+	public static var SOLO_TAUNT(get, null):Array<FlxKey>;
 	public static var SOLO_CHANGE_MODE(get, null):Array<FlxKey>;
 
 	// Misc
@@ -293,7 +303,8 @@ class Options
 
 		flixel.sound.FlxSoundData.allowStreaming = streamedMusic;
 		FlxG.sound.defaultMusicGroup.volume = volumeMusic;
-		FlxG.autoPause = autoPause;
+		FlxG.autoPause = funkin.online.OnlineClient.room != null ? false : autoPause;
+		if (funkin.online.OnlineClient.room != null && FlxG.game != null) FlxG.game.focusLostFramerate = FlxG.drawFramerate;
 
 		#if IMGUI_ENABLED
 		if (imguiMultiViewport) {

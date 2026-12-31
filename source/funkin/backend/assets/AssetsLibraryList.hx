@@ -235,10 +235,27 @@ class AssetsLibraryList extends AssetLibrary {
 	}
 
 	#if sys
+	function hasAnyContent(folder:String):Bool {
+		#if sys
+		if (!sys.FileSystem.exists(folder) || !sys.FileSystem.isDirectory(folder)) return false;
+		try {
+			for (f in sys.FileSystem.readDirectory(folder)) {
+				if (f.toLowerCase() == "readme.txt" || f == ".DS_Store" || f == "Thumbs.db") continue;
+				return true;
+			}
+		} catch (_:Dynamic) {}
+		#end
+		return false;
+	}
+
 	inline function switchToSourceAssets() {
 		#if MOD_SUPPORT
-		ModsFolder.modsPath = './${Main.pathBack}mods/';
-		ModsFolder.addonsPath = './${Main.pathBack}addons/';
+		// Prefer a mods/addons folder next to the executable (where players drop mods),
+		// otherwise fall back to the source checkout's mods folder.
+		var localMods = "./mods/";
+		var localAddons = "./addons/";
+		ModsFolder.modsPath = hasAnyContent(localMods) ? localMods : './${Main.pathBack}mods/';
+		ModsFolder.addonsPath = hasAnyContent(localAddons) ? localAddons : './${Main.pathBack}addons/';
 		#end
 
 		rootDirectory = './${Main.pathBack}assets/';

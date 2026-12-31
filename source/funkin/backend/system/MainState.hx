@@ -166,6 +166,13 @@ class MainState extends FlxState {
 		}
 
 		if (!initiated) {
+			if (Main.goToOnline) {
+				if (Main.onlineServerOverride != null)
+					Options.onlineServer = Main.onlineServerOverride;
+				FlxG.switchState(new funkin.menus.OnlineMenuState(Main.onlineHost, Main.onlineRoom));
+				initiated = true;
+				return;
+			}
 			if (Main.goToSong != null) {
 				if (Main.goToCharter) FlxG.switchState(new funkin.editors.charter.Charter(Main.goToSong, Main.goToDifficulty, Main.goToVariation));
 				else {

@@ -71,6 +71,32 @@ class Macros {
 		Compiler.include("funkin", [#if !UPDATE_CHECKING 'funkin.backend.system.updating' #end]);
 	}
 
+	static function findProjectRoot():String {
+		var file = haxe.macro.Context.getPosInfos(haxe.macro.Context.currentPos()).file;
+		var dir = haxe.io.Path.directory(sys.FileSystem.absolutePath(file));
+		for (_ in 0...12) {
+			if (sys.FileSystem.exists(dir + "/project.xml")) return dir;
+			var parent = haxe.io.Path.directory(dir);
+			if (parent == dir) break;
+			dir = parent;
+		}
+		return "";
+	}
+
+	public static function buildSourcePath():Array<Field> {
+		var fields = Context.getBuildFields();
+		var root = findProjectRoot();
+		if (root != "") {
+			fields.push({
+				name: "__sourceRoot",
+				access: [APublic, AStatic],
+				kind: FVar(macro :String, macro $v{root}),
+				pos: Context.currentPos()
+			});
+		}
+		return fields;
+	}
+
 	public static function initMacros() {
 		if (Context.defined("hl")) {
 			for (c in ["lime", "std", "Math", ""]) Compiler.addGlobalMetadata(c, "@:build(funkin.backend.system.macros.HashLinkFixer.build())");

@@ -247,19 +247,19 @@ class Strum extends FunkinSprite {
 	 * @param justReleased Whenever the player just released the button
 	**/
 	public function updatePlayerInput(pressed:Bool, justPressed:Bool, justReleased:Bool) {
+		var sendAnim:String = null;
 		switch(getAnimName()) {
 			case "confirm":
-				if (justReleased || !pressed)
-					playAnim("static");
+				if (justReleased || !pressed) { playAnim("static"); sendAnim = "static"; }
 			case "pressed":
-				if (justReleased || !pressed)
-					playAnim("static");
+				if (justReleased || !pressed) { playAnim("static"); sendAnim = "static"; }
 			case "static":
-				if (justPressed || pressed)
-					playAnim("pressed");
+				if (justPressed || pressed) { playAnim("pressed"); if (justPressed) sendAnim = "pressed"; }
 			case null:
 				playAnim("static");
 		}
+		if (sendAnim != null && funkin.online.Online.isConnected() && strumLine != null && !strumLine.cpu)
+			funkin.online.OnlineClient.send("strumPlay", [sendAnim, ID, 0, strumLine.ID, ID]);
 	}
 
 	/**

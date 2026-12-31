@@ -47,6 +47,10 @@ class StrumLine extends FlxTypedGroup<Strum> {
 	 */
 	public var cpu(default, set):Bool = false;
 	/**
+	 * This CPU strumline belongs to another network player and is driven by their messages.
+	 */
+	public var onlineRemote:Bool = false;
+	/**
 	 * Whenever this strumline is from the opponent side or the player side.
 	 */
 	public var opponentSide:Bool = false;
@@ -265,7 +269,7 @@ class StrumLine extends FlxTypedGroup<Strum> {
 				daNote.tooLate = true;
 		}
 
-		if (cpu && __updateNote_event.__autoCPUHit && !daNote.avoid && !daNote.wasGoodHit && daNote.strumTime < __updateNote_songPos) {
+		if (cpu && !onlineRemote && __updateNote_event.__autoCPUHit && !daNote.avoid && !daNote.wasGoodHit && daNote.strumTime < __updateNote_songPos) {
 			if (PlayState.instance != null) PlayState.instance.goodNoteHit(this, daNote);
 			else __dispatchOnHit(daNote);
 		}

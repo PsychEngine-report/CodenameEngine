@@ -5,6 +5,7 @@ latest/*
 !.vscode/settings.json
 !.vscode/tasks.json
 .haxelib/
+.local/
 pages/
 docs/doc.xml
 mods/*

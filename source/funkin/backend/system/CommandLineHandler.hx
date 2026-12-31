@@ -16,6 +16,13 @@ final class CommandLineHandler {
 			#end
 			"-song [song] [difficulty] [variation]  | Go to PlayState with that song",
 			"-chart [song] [difficulty] [variation] | Go to Charter with that song",
+			"-online               					| Open the Psych Online menu",
+			"-online-host          					| Open online menu and create a room",
+			"-online-room [code[;address]]          | Open online menu and join a room",
+			"-online-name [name]   					| Set nickname for this session",
+			"-online-server [url]  					| Set Psych Online server (ws:// or wss://)",
+			"-online-song [song] [difficulty]       | Auto-select a song in the lobby (host)",
+			"-online-auto-start    					| Auto ready/start after -online-song",
 			"-nocolor             					| Disables colors in the terminal",
 			"-nogpubitmap         					| Forces GPU only bitmaps off",
 			"-nocwdfix            					| Turns off automatic working directory fix",
@@ -104,6 +111,46 @@ final class CommandLineHandler {
 							}
 						}
 					}
+				case "-online":
+					Main.goToOnline = true;
+				case "-online-host":
+					Main.goToOnline = true;
+					Main.onlineHost = true;
+				case "-online-room":
+					i++;
+					var arg = cmd[i];
+					if (arg == null) {
+						Sys.println("[ERROR] You need to specify the room code");
+						Sys.exit(1);
+					}
+					Main.goToOnline = true;
+					Main.onlineRoom = arg.trim();
+				case "-online-name":
+					i++;
+					var arg = cmd[i];
+					if (arg != null) funkin.options.Options.onlineNickname = arg.trim();
+				case "-online-server":
+					i++;
+					var arg = cmd[i];
+					if (arg != null) {
+						funkin.options.Options.onlineServer = arg.trim();
+						Main.onlineServerOverride = arg.trim();
+					}
+				case "-online-song":
+					i++;
+					var arg = cmd[i];
+					if (arg == null) {
+						Sys.println("[ERROR] You need to specify the song name");
+						Sys.exit(1);
+					}
+					Main.goToOnline = true;
+					Main.onlineSong = arg.trim();
+					if (cmd[i + 1] != null && !cmd[i + 1].startsWith("-")) {
+						i++;
+						Main.onlineDifficulty = cmd[i].trim();
+					}
+				case "-online-auto-start":
+					Main.onlineAutoStart = true;
 				case "-nocolor":
 					Main.noTerminalColor = true;
 				case "-nogpubitmap":

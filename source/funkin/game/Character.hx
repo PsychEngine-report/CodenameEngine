@@ -40,6 +40,11 @@ class Character extends FunkinSprite implements IBeatReceiver implements IOffset
 	public var curCharacter:String = Flags.DEFAULT_CHARACTER;
 	public var sprite:String = Flags.DEFAULT_CHARACTER;
 
+	public var isMissing:Bool = false;
+	private var missTint:Bool = false;
+	private var pendingMissTint:Bool = false;
+	private var colorBeforeMiss:Array<Float> = null;
+
 	public var lastHit:Float = Math.NEGATIVE_INFINITY;
 	public var holdTime:Float = 4;
 
@@ -293,7 +298,20 @@ class Character extends FunkinSprite implements IBeatReceiver implements IOffset
 		scripts.event("onPlaySingAnim", event);
 		if (event.cancelled) return;
 
-		playSingAnimUnsafe(event.direction, hasAnimation(event.animName) ? event.suffix : "", event.context, event.force, event.reversed, event.frame);
+		var requested = getSingAnim(event.direction, event.suffix);
+		var wantsMiss = event.context == MISS || requested.endsWith("miss");
+		var hasRequested = hasAnimation(requested);
+		var useSuffix = hasRequested ? event.suffix : "";
+		var forceTint = false;
+		if (wantsMiss && !hasRequested) {
+			// Psych Online fallback: use the normal sing animation tinted purple when a miss anim is missing.
+			useSuffix = StringTools.replace(event.suffix, "miss", "");
+			if (!hasAnimation(getSingAnim(event.direction, useSuffix))) useSuffix = "";
+			forceTint = true;
+		}
+		pendingMissTint = forceTint;
+		playSingAnimUnsafe(event.direction, useSuffix, event.context, event.force, event.reversed, event.frame);
+		pendingMissTint = false;
 	}
 
 	public function playSingAnimUnsafe(direction:Int, suffix:String = "", Context:PlayAnimContext = SING, Force:Bool = true, Reversed:Bool = false, Frame:Int = 0) {
@@ -304,12 +322,59 @@ class Character extends FunkinSprite implements IBeatReceiver implements IOffset
 		playAnim(event.animName, event.force, event.context, event.reversed, event.frame);
 	}
 
+	private function setMissTint(on:Bool) {
+		if (colorTransform == null) return;
+		if (on) {
+			if (!missTint) {
+				colorBeforeMiss = [colorTransform.redMultiplier, colorTransform.greenMultiplier, colorTransform.blueMultiplier];
+				missTint = true;
+			}
+			colorTransform.redMultiplier = 0.5;
+			colorTransform.greenMultiplier = 0.3;
+			colorTransform.blueMultiplier = 0.5;
+		} else if (missTint) {
+			colorTransform.redMultiplier = colorBeforeMiss[0];
+			colorTransform.greenMultiplier = colorBeforeMiss[1];
+			colorTransform.blueMultiplier = colorBeforeMiss[2];
+			missTint = false;
+		}
+	}
+
 	public override function playAnim(AnimName:String, ?Force:Bool, Context:PlayAnimContext = NONE, Reversed:Bool = false, Frame:Int = 0) {
 		var event = EventManager.get(PlayAnimEvent).recycle(AnimName, Force, Reversed, Frame, Context);
 		scripts.event("onPlayAnim", event);
 		if (event.cancelled) return;
 
-		super.playAnim(event.animName, event.force, event.context, event.reverse, event.startingFrame);
+		var playName = event.animName;
+		var requestedMiss = playName != null && playName.endsWith("miss");
+		var forceTint = pendingMissTint;
+		pendingMissTint = false;
+		if (playName == "ready" && !hasAnimation(playName))
+			playName = "taunt";
+		if ((playName == "taunt" || playName == "taunt-alt") && !hasAnimation(playName))
+			playName = playName == "taunt-alt" ? "hey-alt" : "hey";
+		if (playName != null && playName.endsWith("-alt") && !hasAnimation(playName))
+			playName = playName.substr(0, playName.length - 4);
+		if (playName == "hey" && !hasAnimation(playName))
+			playName = curCharacter.startsWith("tankman") ? "singUP-alt" : "singUP";
+		if (playName == "hurt" && !hasAnimation(playName)) {
+			var dirs = ["LEFT", "DOWN", "UP", "RIGHT"];
+			playName = "sing" + dirs[FlxG.random.int(0, dirs.length - 1)] + "miss";
+		}
+		if (requestedMiss && !hasAnimation(playName)) {
+			var base = playName.substr(0, playName.length - 4);
+			if (hasAnimation(base)) {
+				playName = base;
+				forceTint = true;
+			}
+		}
+		isMissing = requestedMiss || event.context == MISS;
+		setMissTint(forceTint);
+		if ((playName == "taunt" || playName == "taunt-alt" || playName == "hey" || playName == "hey-alt")
+			&& event.context != SING && event.context != MISS)
+			lastHit = Conductor.songPosition;
+
+		super.playAnim(playName, event.force, event.context, event.reverse, event.startingFrame);
 
 		offset.set((isPlayer != playerOffsets) ? globalOffset.x : -globalOffset.x, -globalOffset.y);
 		if (event.context == SING || event.context == MISS)

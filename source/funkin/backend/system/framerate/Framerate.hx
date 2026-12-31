@@ -21,6 +21,7 @@ class Framerate extends Sprite {
 	#end
 	public static var conductorInfo:ConductorInfo;
 	public static var flixelInfo:FlixelInfo;
+	public static var networkInfo:NetworkInfo;
 	public static var systemInfo:SystemInfo;
 	public static var assetInfo:AssetTreeInfo;
 	#if (gl_stats && !disable_cffi && (!html5 || !canvas))
@@ -76,6 +77,7 @@ class Framerate extends Sprite {
 		#end
 		__addCategory(conductorInfo = new ConductorInfo());
 		__addCategory(flixelInfo = new FlixelInfo());
+		__addCategory(networkInfo = new NetworkInfo());
 		__addCategory(systemInfo = new SystemInfo());
 		__addCategory(assetInfo = new AssetTreeInfo());
 

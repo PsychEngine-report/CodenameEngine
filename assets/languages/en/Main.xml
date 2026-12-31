@@ -38,6 +38,10 @@
 			<str id="pause.changeControls">Change Controls</str>
 			<str id="pause.changeOptions">Change Options</str>
 			<str id="pause.exitToMenu">Exit to menu</str>
+			<str id="pause.exittolobby">Exit to lobby</str>
+			<str id="pause.exitToLobby">Exit to lobby</str>
+			<str id="pause.leaveroom">Leave room</str>
+			<str id="pause.leaveRoom">Leave room</str>
 			<str id="pause.exitToCharter">Exit to charter</str>
 			<str id="pause.resumeCutscene">Resume Cutscene</str>
 			<str id="pause.skipCutscene">Skip Cutscene</str>

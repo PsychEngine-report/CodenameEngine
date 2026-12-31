@@ -9,7 +9,8 @@ class CodenameBuildField extends TextField {
 	public function new() {
 		super();
 		autoSize = LEFT;
-		multiline = wordWrap = false;
+		multiline = true;
+		wordWrap = false;
 		reload();
 	}
 
@@ -23,6 +24,8 @@ class CodenameBuildField extends TextField {
 		#else
 		text = '${Flags.VERSION_MESSAGE}';
 		#end
+
+		text += '\nCodename Engine Online v0.1.0 (Concept Build)';
 
 		#if (debug || COMPILE_EXPERIMENTAL)
 		text += '\n${Flags.COMMIT_MESSAGE}';

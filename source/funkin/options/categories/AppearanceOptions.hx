@@ -120,6 +120,7 @@ class FramerateAppearanceOptions extends TreeMenuScreen {
 
 		add(new Checkbox(getNameID('fpsCounterConductor'), getDescID('fpsCounterConductor'), 'fpsCounterConductor', () -> Framerate.conductorInfo.visible = Options.fpsCounterConductor));
 		add(new Checkbox(getNameID('fpsCounterFlixel'), getDescID('fpsCounterFlixel'), 'fpsCounterFlixel', () -> Framerate.flixelInfo.visible = Options.fpsCounterFlixel));
+		add(new Checkbox(getNameID('fpsCounterNetwork'), getDescID('fpsCounterNetwork'), 'fpsCounterNetwork', () -> Framerate.networkInfo.visible = Options.fpsCounterNetwork));
 		add(new Checkbox(getNameID('fpsCounterSystem'), getDescID('fpsCounterSystem'), 'fpsCounterSystem', () -> Framerate.systemInfo.visible = Options.fpsCounterSystem));
 		add(new Checkbox(getNameID('fpsCounterAssets'), getDescID('fpsCounterAssets'), 'fpsCounterAssets', () -> Framerate.assetInfo.visible = Options.fpsCounterAssets));
 		#if (gl_stats && !disable_cffi && (!html5 || !canvas))

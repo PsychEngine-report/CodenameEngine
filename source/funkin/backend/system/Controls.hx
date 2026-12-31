@@ -22,6 +22,7 @@ enum Control
 	ACCEPT;
 	BACK;
 	PAUSE;
+	TAUNT;
 	CHANGE_MODE;
 	//CHEAT;
 	SWITCHMOD;
@@ -128,6 +129,9 @@ class Controls extends FlxActionSet
 	@:pressed("note-down") public var NOTE_DOWN(get, set): Bool;
 	@:justPressed("note-down") public var NOTE_DOWN_P(get, set): Bool;
 	@:justReleased("note-down") public var NOTE_DOWN_R(get, set): Bool;
+
+	@:gamepad([FlxGamepadInputID.RIGHT_STICK_CLICK])
+	@:pressed("taunt") public var TAUNT(get, set): Bool;
 
 	@:gamepad([A])
 	@:justPressed("accept") public var ACCEPT(get, set): Bool;

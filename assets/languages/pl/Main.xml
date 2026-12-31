@@ -38,6 +38,10 @@
 			<str id="pause.changeControls">Zmień Klawisze</str>
 			<str id="pause.changeOptions">Zmień Ustawienia</str>
 			<str id="pause.exitToMenu">Wyjdź do Menu</str>
+			<str id="pause.exittolobby">Wyjdź do lobby</str>
+			<str id="pause.exitToLobby">Wyjdź do lobby</str>
+			<str id="pause.leaveroom">Opuść pokój</str>
+			<str id="pause.leaveRoom">Opuść pokój</str>
 			<str id="pause.exitToCharter">Wróć do Mapowania</str>
 			<str id="pause.resumeCutscene">Wznów Scenkę</str>
 			<str id="pause.skipCutscene">Pomiń Scenkę</str>

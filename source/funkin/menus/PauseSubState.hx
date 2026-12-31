@@ -41,13 +41,17 @@ class PauseSubState extends MusicBeatSubstate
 	public var game:PlayState = PlayState.instance; // shortcut
 
 	private var __cancelDefault:Bool = false;
+	public var keepRunning:Bool = false;
+	private var skipInputFrame:Bool = false;
 
-	public function new(?items:Array<String>, ?selectCall:NameEvent->Void, ?excludeList:Array<ParentDisableable>) {
+	public function new(?items:Array<String>, ?selectCall:NameEvent->Void, ?excludeList:Array<ParentDisableable>, keepRunning:Bool = false) {
 		super();
 
 		parentDisablerExcludeList = excludeList != null ? excludeList : [];
 		menuItems = items != null ? items : Flags.DEFAULT_PAUSE_ITEMS.copy();
 		this.selectCall = selectCall;
+		this.keepRunning = keepRunning;
+		this.skipInputFrame = keepRunning;
 	}
 
 	var parentDisabler:FunkinParentDisabler;
@@ -58,7 +62,8 @@ class PauseSubState extends MusicBeatSubstate
 		if (menuItems.contains("Exit to charter") && !PlayState.chartingMode)
 			menuItems.remove("Exit to charter");
 
-		add(parentDisabler = new FunkinParentDisabler(parentDisablerExcludeList));
+		if (!keepRunning)
+			add(parentDisabler = new FunkinParentDisabler(parentDisablerExcludeList));
 
 		pauseScript = Script.create(Paths.script(script));
 		pauseScript.setParent(this);
@@ -143,6 +148,11 @@ class PauseSubState extends MusicBeatSubstate
 		pauseScript.call("update", [elapsed]);
 
 		if (__cancelDefault) return;
+
+		if (skipInputFrame) {
+			skipInputFrame = false;
+			return;
+		}
 
 		var upP = controls.UP_P;
 		var downP = controls.DOWN_P;

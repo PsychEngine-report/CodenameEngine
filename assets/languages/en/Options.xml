@@ -37,6 +37,7 @@
 		<str id="category.notes">Notes</str>
 
 		<str id="category.ui">UI</str>
+		<str id="taunt">Taunt</str>
 		<group name="ui" prefix="ui.">
 			<str id="accept">Accept</str>
 			<str id="back">Back</str>
@@ -121,6 +122,8 @@
 
 			<str id="fpsCounterFlixel-name">Show Flixel Info</str>
 			<str id="fpsCounterFlixel-desc">If checked, will display information relating to Flixel on the debug FPS Counter menu.</str>
+			<str id="fpsCounterNetwork-name">Show Network Info</str>
+			<str id="fpsCounterNetwork-desc">If checked, will display Psych Online connection, room, player and account information on the debug FPS Counter menu.</str>
 		
 			<str id="fpsCounterSystem-name">Show System Info</str>
 			<str id="fpsCounterSystem-desc">If checked, will display information relating to your system on the debug FPS Counter menu.</str>

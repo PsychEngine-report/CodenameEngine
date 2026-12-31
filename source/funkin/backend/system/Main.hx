@@ -36,6 +36,7 @@ import lime.tools.imgui.ImGuiFlags;
 import lime.tools.imgui.ImGuiTypes;
 #end
 
+@:build(funkin.backend.system.macros.Macros.buildSourcePath())
 class Main extends Sprite
 {
 	public static var instance:Main;
@@ -48,6 +49,15 @@ class Main extends Sprite
 	public static var goToDifficulty:String = null;
 	public static var goToVariation:String = null;
 	public static var goToCharter:Bool = false;
+
+	/** Online (Psych Online) command line entrypoints. */
+	public static var goToOnline:Bool = false;
+	public static var onlineRoom:String = null;
+	public static var onlineHost:Bool = false;
+	public static var onlineServerOverride:String = null;
+	public static var onlineSong:String = null;
+	public static var onlineDifficulty:String = null;
+	public static var onlineAutoStart:Bool = false;
 
 	public static var scaleMode:FunkinRatioScaleMode;
 	#if !mobile
@@ -74,6 +84,7 @@ class Main extends Sprite
 		funkin.backend.utils.NativeAPI.registerAsDPICompatible();
 		funkin.backend.system.CommandLineHandler.parseCommandLine(Sys.args());
 		funkin.backend.system.Main.fixWorkingDirectory();
+		pathBack = resolvePathBack();
 		funkin.backend.system.Logs.init();
 		#end
 	}
@@ -97,6 +108,8 @@ class Main extends Sprite
 		FakeCallCamera.instance = new FakeCallCamera();
 
 		addChild(game = new FunkinGame(gameWidth, gameHeight, MainState, Options.framerate, Options.framerate, skipSplash, startFullscreen));
+		addChild(new funkin.online.Alert());
+		addChild(new funkin.online.LoadingScreen());
 
 		#if HXCPP_GC_YIELDPOINT
 		// Basically asks Garbage Collector to run during idle pause instead of every allocations.
@@ -128,6 +141,52 @@ class Main extends Sprite
 		#else
 			"../../../../"
 		#end;
+
+	private static function trimTrailingSlashes(p:String):String {
+		if (p == null) return "./";
+		p = haxe.io.Path.normalize(p);
+		while (p.length > 1 && (p.endsWith("/") || p.endsWith("\\"))) p = p.substr(0, p.length - 1);
+		return p;
+	}
+
+	/** Finds the source checkout root at runtime, so a moved test-build binary still finds assets/mods. */
+	public static function resolvePathBack():String {
+		#if sys
+		var cwd = trimTrailingSlashes(Sys.getCwd());
+		var exeDir = trimTrailingSlashes(haxe.io.Path.directory(Sys.programPath()));
+		for (start in [cwd, exeDir]) {
+			var dir = start;
+			for (_ in 0...12) {
+				if (sys.FileSystem.exists(dir + "/assets/data") && sys.FileSystem.exists(dir + "/source")) {
+					return makeRelativePath(cwd, dir);
+				}
+				var parent = trimTrailingSlashes(haxe.io.Path.directory(dir));
+				if (parent == dir) break;
+				dir = parent;
+			}
+		}
+		if (__sourceRoot != null && __sourceRoot != "" && sys.FileSystem.exists(__sourceRoot + "/assets/data"))
+			return makeRelativePath(cwd, __sourceRoot);
+		return "./";
+		#else
+		return "../../../../";
+		#end
+	}
+
+	private static function makeRelativePath(from:String, to:String):String {
+		var fromNorm = from.split("\\").join("/").split("/");
+		var toNorm = to.split("\\").join("/").split("/");
+		#if windows
+		for (i in 0...fromNorm.length) fromNorm[i] = fromNorm[i].toLowerCase();
+		for (i in 0...toNorm.length) toNorm[i] = toNorm[i].toLowerCase();
+		#end
+		var common = 0;
+		while (common < fromNorm.length && common < toNorm.length && fromNorm[common] == toNorm[common]) common++;
+		var parts:Array<String> = [];
+		for (i in common...fromNorm.length) if (fromNorm[i] != "") parts.push("..");
+		for (i in common...toNorm.length) if (toNorm[i] != "") parts.push(toNorm[i]);
+		return parts.length == 0 ? "./" : parts.join("/") + "/";
+	}
 	public static var startedFromSource:Bool = #if TEST_BUILD true #else false #end;
 
 	// DEPRECATED
@@ -175,6 +234,7 @@ class Main extends Sprite
 		#end
 
 		ModsFolder.init();
+		funkin.online.OnlineClient.init();
 		#if MOD_SUPPORT
 		if (FileSystem.exists("mods/autoload.txt"))
 			modToLoad = File.getContent("mods/autoload.txt").trim();
