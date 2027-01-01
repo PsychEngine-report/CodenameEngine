@@ -188,10 +188,10 @@ class RoomBox extends FlxSpriteGroup {
 			if (st.controls.ACCEPT || (FlxG.mouse.justPressed && FlxG.mouse.overlaps(hitbox))) {
 				CoolUtil.playMenuSFX(CONFIRM);
 				LoadingScreen.toggle(true);
-				OnlineClient.joinRoom('$code;${st.getAddress()}', function(err) {
+				OnlineClient.joinRoom('$code;${st.getAddress()}', function(err:Bool) {
 					LoadingScreen.toggle(false);
-					if (err != null) {
-						Alert.alert(Online.tr("rooms.errorTitle", "Couldn't connect!"), Std.string(err));
+					if (err) {
+						Alert.alert(Online.tr("rooms.errorTitle", "Couldn't connect!"), "Connection failed");
 						return;
 					}
 					FlxG.switchState(new OnlineRoomState());
