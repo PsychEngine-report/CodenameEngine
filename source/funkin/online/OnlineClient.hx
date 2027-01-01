@@ -48,6 +48,7 @@ class OnlineClient {
 		"wss://gettinfreaky.onrender.com"
 	];
 	public static var DEFAULT_CODENAME_SERVERS:Array<String> = [
+		"wss://cne-online.onrender.com",
 		"ws://localhost:2567"
 	];
 
