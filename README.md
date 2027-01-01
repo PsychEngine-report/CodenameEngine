@@ -1,4 +1,4 @@
-# Friday Night Funkin' - Codename Engine
+# Friday Night Funkin' - Codename Engine Online (Codename Online)
 
 ![Animated-Banner](art/branding/animated-keyart.gif)
 
@@ -20,10 +20,17 @@
 
 </div>
 
-Codename Engine is a cross platform [Friday Night Funkin'](https://github.com/FunkinCrew/Funkin) Engine aimed at simplifying modding focusing on softcoding, along with extensibility and ease of use.<br>
-It is the the official successor of the previously well known [Yoshi Engine](https://github.com/CodenameCrew/YoshiCrafterEngine).
+**Codename Online** is a fork of **Codename Engine** — a cross-platform [Friday Night Funkin'](https://github.com/FunkinCrew/Funkin) engine aimed at simplifying modding with a focus on softcoding, extensibility, and ease of use.<br>
+Built upon Codename Engine (the official successor of [Yoshi Engine](https://github.com/CodenameCrew/YoshiCrafterEngine)), **Codename Online** brings multiplayer room creation and expanded online modding capabilities while keeping setup and usage straightforward and accessible.
 
-The engine uses [HaxeFlixel](https://haxeflixel.com/) and it mainly features:
+### Codename Online Highlights
+- **Room Creation:** Create and join multiplayer rooms to play together with friends or the community.
+- **Broad Mod Support:** Compatible with a wide range of mods and softcoded content.
+- **Enhanced Online Modding Support:** Tools and workflows designed for smooth online-capable mods and shared experiences.
+- **Ease of Use & Simplicity:** Streamlined setup and intuitive controls so players and creators can jump in without friction.
+
+### Codename Engine Core Features
+The engine uses [HaxeFlixel](https://haxeflixel.com/) and mainly features:
 - A full scripting system with an optimized fork of [Hscript](https://lib.haxe.org/p/hscript/) (its name is [Hscript Improved](https://github.com/CodenameCrew/hscript-improved)).
 - Uses forks of popular libraries tailored specifically for the engine for the goal of better optimization.
 - Modding system and softcoding is as capable as source coding.
@@ -81,8 +88,8 @@ The engine uses [HaxeFlixel](https://haxeflixel.com/) and it mainly features:
 <details>
   <summary><h2>How to download</h2></summary>
 
-  - Stable builds of the engine can be found on our [Website](https://codename-engine.com/), [GameBanana](https://gamebanana.com/mods/598553), [Game Jolt](https://gamejolt.com/games/codename-engine/1135720) or our [itch.io](https://nex-isdumb.itch.io/codename-engine) pages.
-  - Latest *EXPERIMENTAL* builds of the engine can be found in the [Actions](https://github.com/CodenameCrew/CodenameEngine/actions) tab (**REQUIRES A GITHUB ACCOUNT!!**) or on our [Website](https://codename-engine.com/) (**DOES NOT REQUIRE A GITHUB ACCOUNT**).
+- Stable builds of the engine can be found on our [Website](https://codename-engine.com/), [GameBanana](https://gamebanana.com/mods/598553), [Game Jolt](https://gamejolt.com/games/codename-engine/1135720) or our [itch.io](https://nex-isdumb.itch.io/codename-engine) pages.
+- Latest *EXPERIMENTAL* builds of the engine can be found in the [Actions](https://github.com/CodenameCrew/CodenameEngine/actions) tab (**REQUIRES A GITHUB ACCOUNT!!**) or on our [Website](https://codename-engine.com/) (**DOES NOT REQUIRE A GITHUB ACCOUNT**).
 
   If you don't have a GitHub account to download experimental builds, you can also go onto our [official website](https://codename-engine.com/) and click the download button for the respective operating system under the **Experimental** section.
 </details>
@@ -102,9 +109,11 @@ The engine uses [HaxeFlixel](https://haxeflixel.com/) and it mainly features:
 <details>
   <summary><h2>Credits</h2></summary>
 
-  - All main Credits can be seen inside the Engine and specifically [HERE](https://github.com/CodenameCrew/CodenameEngine/graphs/contributors?all=1)
-  - Credits to MaybeMaru for [flixel-animate](https://github.com/MaybeMaru/flixel-animate) (Animate Atlas support)
-  - Credits to Smokey555 for the backup Animate Atlas to spritesheet code
-  - Credits to MAJigsaw77 for [hxvlc](https://github.com/MAJigsaw77/hxvlc) (video cutscene/mp4 support) and [hxdiscord_rpc](https://github.com/MAJigsaw77/hxdiscord_rpc) (discord rpc integration)
-  - Credits to [Ninjamuffin99](https://github.com/ninjamuffin99) and the [Funkin Crew](https://github.com/FunkinCrew) for the base game Friday Night Funkin'
+- **Codename Online** fork and online features by your project contributors
+- Based on **Codename Engine** by the [Codename Crew](https://github.com/CodenameCrew/CodenameEngine/graphs/contributors?all=1)
+- All main Credits can be seen inside the Engine and specifically [HERE](https://github.com/CodenameCrew/CodenameEngine/graphs/contributors?all=1)
+- Credits to MaybeMaru for [flixel-animate](https://github.com/MaybeMaru/flixel-animate) (Animate Atlas support)
+- Credits to Smokey555 for the backup Animate Atlas to spritesheet code
+- Credits to MAJigsaw77 for [hxvlc](https://github.com/MAJigsaw77/hxvlc) (video cutscene/mp4 support) and [hxdiscord_rpc](https://github.com/MAJigsaw77/hxdiscord_rpc) (discord rpc integration)
+- Credits to [Ninjamuffin99](https://github.com/ninjamuffin99) and the [Funkin Crew](https://github.com/FunkinCrew) for the base game Friday Night Funkin'
 </details>

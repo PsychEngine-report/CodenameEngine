@@ -38,14 +38,18 @@ jobs:
           libegl1-mesa-dev libgl1-mesa-dev libibus-1.0-dev libdbus-1-dev libdecor-0-dev libudev-dev libgbm-dev libdrm-dev \
           libpng-dev libturbojpeg-dev libvorbis-dev libopenal-dev libsdl2-dev libglu1-mesa-dev libmbedtls-dev libuv1-dev libsqlite3-dev \
           libx11-dev libxext-dev libxfixes-dev libxi-dev libxinerama-dev libxkbcommon-dev libxcursor-dev libxrandr-dev libxss-dev libxt-dev libxtst-dev libxv-dev libxxf86vm-dev \
-          libpulse-dev libasound2-dev libpipewire-0.3-dev
+          libpulse-dev libasound2-dev libpipewire-0.3-dev \
+          libwayland-dev libwayland-bin wayland-protocols
       - name: Installing LibVLC
         run: |
           sudo apt-get install -y libvlc-dev libvlccore-dev
       - name: Installing/Updating libraries
         run: |
           haxelib --always --quiet --global --skip-dependencies update haxelib
-          haxe -cp commandline -D analyzer-optimize --run Main setup -si --no-gitcheck
+          haxe -cp commandline -D analyzer-optimize --run Main setup -si --no-gitcheck --no-lime-rebuild
+      - name: Building Lime
+        run: |
+          haxelib run lime rebuild linux -nocolor -release
       - name: Building the game
         run: |
           haxelib run lime build linux -DCOMPILE_EXPERIMENTAL
@@ -126,14 +130,18 @@ jobs:
           libegl1-mesa-dev libgl1-mesa-dev libibus-1.0-dev libdbus-1-dev libdecor-0-dev libudev-dev libgbm-dev libdrm-dev \
           libpng-dev libturbojpeg-dev libvorbis-dev libopenal-dev libsdl2-dev libglu1-mesa-dev libmbedtls-dev libuv1-dev libsqlite3-dev \
           libx11-dev libxext-dev libxfixes-dev libxi-dev libxinerama-dev libxkbcommon-dev libxcursor-dev libxrandr-dev libxss-dev libxt-dev libxtst-dev libxv-dev libxxf86vm-dev \
-          libpulse-dev libasound2-dev libpipewire-0.3-dev
+          libpulse-dev libasound2-dev libpipewire-0.3-dev \
+          libwayland-dev libwayland-bin wayland-protocols
       - name: Installing LibVLC
         run: |
           sudo apt-get install -y libvlc-dev libvlccore-dev
       - name: Installing/Updating libraries
         run: |
           haxelib --always --quiet --global --skip-dependencies update haxelib
-          haxe -cp commandline -D analyzer-optimize --run Main setup -si --no-gitcheck
+          haxe -cp commandline -D analyzer-optimize --run Main setup -si --no-gitcheck --no-lime-rebuild
+      - name: Building Lime
+        run: |
+          haxelib run lime rebuild linux -nocolor -release
       - name: Building the game
         run: |
           haxelib run lime build linux -DCOMPILE_EXPERIMENTAL

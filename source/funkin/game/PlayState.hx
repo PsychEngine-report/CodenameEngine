@@ -127,7 +127,6 @@ class PlayState extends MusicBeatState
 	private var onlineCharacterAnimSyncDisabled:Map<String, Bool> = new Map();
 	private var onlineSourceOffsets:Map<Character, Float> = new Map();
 	private var onlineCharacterSlotRefs:Array<Dynamic> = [];
-	private var onlineHideGF:Bool = false;
 	#end
 
 	/**
@@ -947,7 +946,6 @@ class PlayState extends MusicBeatState
 		#if ONLINE_ENABLED
 		if (online) {
 			setupOnlineStrumLines();
-			updateOnlineHideGF();
 		}
 		#end
 
@@ -1756,7 +1754,6 @@ class PlayState extends MusicBeatState
 
 		if (online && !inCutscene) {
 			if (!onlinePaused && !__chatFocused) updateOnlineHold();
-			updateOnlineHideGF();
 			updateOnlineScoreboard(elapsed);
 		}
 		if (!inCutscene && !onlinePaused && !__chatFocused) {
@@ -2790,18 +2787,6 @@ class PlayState extends MusicBeatState
 		var lineIdx = strumLines.members.indexOf(strumLine);
 		var charIdx = strumLine.characters == null ? -1 : strumLine.characters.indexOf(char);
 		funkin.online.OnlineClient.send("charPlay", [isGf ? "sad" : char.getSingAnim(direction, animSuffix), isGf, special, lineIdx, charIdx]);
-	}
-	private function updateOnlineHideGF() {
-		if (!online || strumLines == null || !funkin.online.Online.isConnected()) return;
-		var state = funkin.online.Online.getRoomState();
-		if (state == null) return;
-		var hide:Bool = state.hideGF == true;
-		if (hide == onlineHideGF && !hide) return;
-		onlineHideGF = hide;
-		for (line in strumLines.members) {
-			if (line == null || line.data == null || line.data.type != 2) continue;
-			if (line.characters != null) for (c in line.characters) if (c != null) c.visible = !hide;
-		}
 	}
 	private function setupOnlineStrumLines() {
 		var hasRemoteBF = false, hasRemoteDad = false;

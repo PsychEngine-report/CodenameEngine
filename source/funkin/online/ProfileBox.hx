@@ -4,13 +4,11 @@ package funkin.online;
 
 import flixel.FlxG;
 import flixel.FlxSprite;
-import flixel.graphics.FlxGraphic;
 import flixel.group.FlxSpriteGroup;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import flixel.util.FlxSpriteUtil;
 import funkin.backend.assets.Paths;
-import openfl.display.BitmapData;
 
 class ProfileBox extends FlxSpriteGroup {
 	public var user:String = "";
@@ -25,7 +23,6 @@ class ProfileBox extends FlxSpriteGroup {
 	public var desc:FlxText;
 	var cardHue:Float = 230;
 	var destroyed:Bool = false;
-	var avatarRequestedFor:String = null;
 
 	public function new(?name:String, verified:Bool = false, height:Int = 50, sizeAdd:Int = 0) {
 		super();
@@ -60,54 +57,14 @@ class ProfileBox extends FlxSpriteGroup {
 
 	public function updateData(?name:String, verified:Bool = false, ?height:Int = null) {
 		if (destroyed || bg == null) return;
-		if (name != null && name != user) {
-			if (avatarRequestedFor != name) {
-				avatarRequestedFor = null;
-				avatar.visible = false;
-			}
-			user = name;
-		}
+		if (name != null && name != user) user = name;
 		this.verified = verified;
 		if (height != null) cardHeight = height;
-		if (!verified) {
-			avatar.visible = false;
-			avatarRequestedFor = null;
-		}
+		avatar.visible = false;
 		text.text = user;
 		desc.text = "";
 		drawBG();
 		updatePositions();
-		if (verified) requestAvatar();
-	}
-
-	function requestAvatar() {
-		if (destroyed || !verified || user == null || user == "" || avatarRequestedFor == user) return;
-		var requestedUser = user;
-		avatarRequestedFor = requestedUser;
-		OnlineAuth.fetchUserAvatar(requestedUser, function(bytes:haxe.io.Bytes) {
-			if (destroyed || avatarRequestedFor != requestedUser || user != requestedUser) return;
-			if (bytes == null || bytes.length == 0) {
-				avatar.visible = false;
-				updatePositions();
-				return;
-			}
-			try {
-				var bmp = BitmapData.fromBytes(bytes);
-				if (bmp == null) {
-					avatar.visible = false;
-					updatePositions();
-					return;
-				}
-				var graphic = FlxGraphic.fromBitmapData(bmp);
-				avatar.loadGraphic(graphic);
-				avatar.visible = true;
-				avatar.alpha = 1;
-				updatePositions();
-			} catch (e:Dynamic) {
-				avatar.visible = false;
-				updatePositions();
-			}
-		});
 	}
 
 	function fitAvatar(maxSize:Float) {

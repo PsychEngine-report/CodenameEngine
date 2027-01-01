@@ -51,7 +51,7 @@ class Main extends Sprite
 	public static var goToCharter:Bool = false;
 
 	#if ONLINE_ENABLED
-	/** Online (Psych Online) command line entrypoints. */
+	/** Online command line entrypoints. */
 	public static var goToOnline:Bool = false;
 	public static var onlineRoom:String = null;
 	public static var onlineHost:Bool = false;

@@ -144,7 +144,7 @@ class OnlineMenuState extends MusicBeatState {
 		frontMessage.alpha = 0.5;
 		add(frontMessage);
 
-		credit = new FunkinText(0, 0, 0, 'Psych Online by Snirozu - Codename Engine port', 16);
+		credit = new FunkinText(0, 0, 0, 'Codename Online By Zack Everett', 16);
 		credit.alpha = 0.3;
 		credit.screenCenter(X);
 		credit.y = FlxG.height - credit.height - 4;
@@ -263,10 +263,10 @@ class OnlineMenuState extends MusicBeatState {
 
 	function updateSocialIcons() {
 		var icons:Array<{spr:FlxSprite, url:String, desc:String}> = [
-			{spr: discord, url: "https://discord.gg/juHypjWuNc", desc: Online.tr("social.discord", "Join Psych Online Discord Server!")},
+			{spr: discord, url: "https://discord.gg/juHypjWuNc", desc: Online.tr("social.discord", "Join the Online Discord Server!")},
 			{spr: github, url: "https://github.com/Snirozu/Funkin-Psych-Online/wiki", desc: Online.tr("social.github", "Documentation, FAQ and the Source Code!")},
-			{spr: twitter, url: "https://twitter.com/PsychOnlineFNF", desc: Online.tr("social.twitter", "Follow the official Psych Online Twitter account!")},
-			{spr: bsky, url: "https://bsky.app/profile/funkin.sniro.boo", desc: Online.tr("social.bsky", "Follow the official Psych Online Bluesky account!")}
+			{spr: twitter, url: "https://twitter.com/PsychOnlineFNF", desc: Online.tr("social.twitter", "Follow the official Online Twitter account!")},
+			{spr: bsky, url: "https://bsky.app/profile/funkin.sniro.boo", desc: Online.tr("social.bsky", "Follow the official Online Bluesky account!")}
 		];
 		for (entry in icons) {
 			if (entry.spr == null || !entry.spr.visible) continue;
@@ -310,7 +310,7 @@ class OnlineMenuState extends MusicBeatState {
 			case 0: itemDesc.text = Online.tr("menu.descJoin", "Join a room using a room code");
 			case 1: itemDesc.text = Online.tr("menu.descHost", "Creates a room");
 			case 2: itemDesc.text = Online.tr("menu.descFind", "Opens a list of all available public rooms");
-			case 3: itemDesc.text = Online.tr("menu.descOptions", "Psych Online options (nickname, server)");
+			case 3: itemDesc.text = Online.tr("menu.descOptions", "Online options (nickname, server)");
 		}
 		itemDesc.screenCenter(X);
 		descBox.scale.set(FlxG.width - 500, (itemDesc.text.split("\n").length + 2) * itemDesc.size);

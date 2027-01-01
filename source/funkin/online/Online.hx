@@ -92,6 +92,10 @@ class Online {
 		OnlineClient.send("customTo", [sid, type, payload]);
 	}
 
+	public static function sendGlobalMessage(message:String, ?callback:(Bool, String)->Void) {
+		OnlineClient.postFrontMessage(message, callback);
+	}
+
 	public static function sendStatus(text:String) {
 		OnlineClient.send("status", text);
 	}
@@ -184,13 +188,5 @@ class Online {
 		return funkin.backend.utils.TranslationUtil.translate(id, params, def != null ? def : key);
 	}
 
-	public static function isLoggedIn():Bool {
-		return OnlineAuth.isLoggedIn();
-	}
-
-	public static function getAccountName():Null<String> {
-		OnlineAuth.load();
-		return OnlineAuth.accountName;
-	}
 }
 #end

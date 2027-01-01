@@ -307,7 +307,7 @@ class Character extends FunkinSprite implements IBeatReceiver implements IOffset
 		var useSuffix = hasRequested ? event.suffix : "";
 		var forceTint = false;
 		if (wantsMiss && !hasRequested) {
-			// Psych Online fallback: use the normal sing animation tinted purple when a miss anim is missing.
+			// Online fallback: use the normal sing animation tinted purple when a miss anim is missing.
 			useSuffix = StringTools.replace(event.suffix, "miss", "");
 			if (!hasAnimation(getSingAnim(event.direction, useSuffix))) useSuffix = "";
 			forceTint = true;
