@@ -296,7 +296,7 @@ class OnlineClient {
 				var body = haxe.Json.stringify({
 					name: roomName ?? "Room",
 					protocol: CLIENT_PROTOCOL,
-					points: OnlineAuth.hasCredentials() ? OnlineAuth.points : 0,
+					points: 0,
 					arrowRGB: [],
 					gameplaySettings: {},
 					noteSkin: "",
