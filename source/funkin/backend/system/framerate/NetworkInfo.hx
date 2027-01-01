@@ -4,6 +4,7 @@ package funkin.backend.system.framerate;
 
 import funkin.backend.system.macros.StringMacro;
 import funkin.online.Online;
+import funkin.online.OnlineAuth;
 import funkin.online.OnlineClient;
 
 class NetworkInfo extends FramerateCategory {
@@ -40,6 +41,14 @@ class NetworkInfo extends FramerateCategory {
 		} else {
 			StringMacro.addLine(buf, 'Status: Disconnected');
 			StringMacro.addLine(buf, '\nServer: ' + OnlineClient.getDefaultServer());
+		}
+
+		if (OnlineClient.isCodenameServer()) {
+			var accName:String = OnlineAuth.getDisplayName();
+			if (accName != null && accName != "")
+				StringMacro.addLine(buf, '\nAccount: ' + accName + (OnlineAuth.role != null && OnlineAuth.role != "" ? ' (' + OnlineAuth.role + ')' : ''));
+			else
+				StringMacro.addLine(buf, '\nAccount: Not logged in');
 		}
 
 		_text = buf.toString();

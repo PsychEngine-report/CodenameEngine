@@ -22,7 +22,31 @@ class Online {
 		return OnlineClient.isConnected();
 
 	public static inline function getRoomState():RoomState
-		return OnlineClient.room == null ? null : OnlineClient.room.state;
+		return OnlineClient.getRoomState();
+
+	public static inline function getServerType():String
+		return OnlineClient.getServerType();
+
+	public static inline function isCodenameServer():Bool
+		return OnlineClient.isCodenameServer();
+
+	public static inline function isPsychServer():Bool
+		return OnlineClient.isPsychServer();
+
+	public static inline function isLoggedIn():Bool
+		return OnlineAuth.isLoggedIn();
+
+	public static inline function getAccountName():Null<String>
+		return OnlineAuth.getAccountName();
+
+	public static function registerAccount(username:String, callback:(String, Dynamic)->Void):Void
+		OnlineAuth.registerAccount(username, callback);
+
+	public static function loginWithToken(token:String, callback:(String, Dynamic)->Void):Void
+		OnlineAuth.loginWithToken(token, callback);
+
+	public static function logoutAccount():Void
+		OnlineAuth.logout();
 
 	public static inline function getSelfSID():String
 		return OnlineClient.getSelfSID();
@@ -55,7 +79,7 @@ class Online {
 	}
 
 	public static function isHost():Bool {
-		return isConnected() && OnlineClient.room.state.host == OnlineClient.room.sessionId;
+		return isConnected() && getRoomState() != null && getRoomState().host == OnlineClient.getSelfSID();
 	}
 
 	public static function hasPerms():Bool {

@@ -132,6 +132,9 @@ class OnlineResultsState extends MusicBeatState {
 
 			var acc = Online.getPlayerAccuracyPercent(player);
 			var desc = Online.tr("results.accuracy", "Accuracy: {0}%", [acc]) + "\n";
+			if (OnlineClient.isCodenameServer())
+			desc += Online.tr("results.scoreOnly", "Score: {0}", [player.score]) + "\n";
+		else
 			desc += Online.tr("results.score", "Score: {0} - {1}FP", [player.score, player.songPoints]) + "\n";
 			desc += Online.tr("results.maxCombo", "Max Combo: {0}", [player.maxCombo]) + "\n";
 			desc += Online.tr("results.stats", "Sick: {0}\nGood: {1}\nBad: {2}\nShit: {3}\nMiss: {4}", [player.sicks, player.goods, player.bads, player.shits, player.misses]);

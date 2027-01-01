@@ -9,6 +9,10 @@ import funkin.backend.system.Flags;
 import funkin.backend.system.Logs;
 import funkin.backend.system.Main;
 import funkin.game.PlayState;
+import funkin.online.schema.CustomPerson;
+import funkin.online.schema.CustomPlayer;
+import funkin.online.schema.CustomRoomState;
+import funkin.online.schema.Person;
 import funkin.online.schema.Player;
 import funkin.online.schema.RoomState;
 import haxe.Http;
@@ -35,14 +39,20 @@ class OnlineClient {
 	/** Network/chat room protocol. */
 	public static inline var NETWORK_PROTOCOL:Int = 8;
 
+	public static inline var SERVER_TYPE_CODENAME:String = "codename";
+	public static inline var SERVER_TYPE_PSYCH:String = "psych";
+
 	public static var DEFAULT_SERVERS:Array<String> = [
 		"wss://funkin.sniro.boo",
 		"wss://peo-us-east.onrender.com",
 		"wss://gettinfreaky.onrender.com"
 	];
+	public static var DEFAULT_CODENAME_SERVERS:Array<String> = [
+		"ws://localhost:2567"
+	];
 
 	public static var client:Client = null;
-	public static var room:Room<RoomState> = null;
+	public static var room:Room<Dynamic> = null;
 	public static var address:String = null;
 	public static var connecting:Bool = false;
 	public static var reconnecting:Bool = false;
@@ -52,6 +62,8 @@ class OnlineClient {
 	public static var lastAlert:String = null;
 	public static var alertVersion:Int = 0;
 	public static var chatHistory:Array<String> = [];
+
+	private static var customRoomView:RoomState = null;
 
 	private static var mainQueue:Array<Void->Void> = [];
 	private static var queueMutex = new sys.thread.Mutex();
@@ -134,7 +146,7 @@ class OnlineClient {
 		});
 	}
 
-	private static function ensureRoomMessageHandlers(r:Room<RoomState>) {
+	private static function ensureRoomMessageHandlers(r:Room<Dynamic>) {
 		boundMessages = new StringMap();
 		for (type in KNOWN_MESSAGES) bindMessage(type);
 		for (type in stateListeners.keys()) bindMessage(type);
@@ -186,9 +198,8 @@ class OnlineClient {
 	}
 
 	private static function onGameStartedMessage(_:Dynamic) {
-		if (room == null || room.state == null) return;
-		var state = room.state;
-		startSongFromState(state);
+		var state = getRoomState();
+		if (state != null) startSongFromState(state);
 	}
 
 	private static function difficultyFromState(state:RoomState):String {
@@ -209,8 +220,8 @@ class OnlineClient {
 	}
 
 	public static function verifyCurrentChart():Bool {
-		if (room == null || room.state == null) return false;
-		var state = room.state;
+		var state = getRoomState();
+		if (state == null) return false;
 		if (state.folder == null || state.folder == "") return false;
 		var info = resolveChartPath(state);
 		if (Assets.exists(info.path)) {
@@ -246,10 +257,32 @@ class OnlineClient {
 		FlxG.switchState(new PlayState());
 	}
 
+	public static function getServerType():String {
+		var t:String = funkin.options.Options.onlineServerType;
+		return t == SERVER_TYPE_PSYCH ? SERVER_TYPE_PSYCH : SERVER_TYPE_CODENAME;
+	}
+
+	public static function isCodenameServer():Bool {
+		return getServerType() == SERVER_TYPE_CODENAME;
+	}
+
+	public static function isPsychServer():Bool {
+		return getServerType() == SERVER_TYPE_PSYCH;
+	}
+
+	public static function setServerType(type:String):Void {
+		funkin.options.Options.onlineServerType = type == SERVER_TYPE_PSYCH ? SERVER_TYPE_PSYCH : SERVER_TYPE_CODENAME;
+		funkin.options.Options.save();
+	}
+
+	public static function getModeDefaultServer():String {
+		return isPsychServer() ? DEFAULT_SERVERS[0] : DEFAULT_CODENAME_SERVERS[0];
+	}
+
 	public static function getDefaultServer():String {
 		if (funkin.options.Options.onlineServer != null && funkin.options.Options.onlineServer.trim() != "")
 			return funkin.options.Options.onlineServer.trim();
-		return serverAddresses[0];
+		return getModeDefaultServer();
 	}
 
 	public static function addressToUrl(?s:String):String {
@@ -287,12 +320,19 @@ class OnlineClient {
 		connecting = true;
 		var addr = getDefaultServer();
 		Logs.infos('[Online] Creating room on ' + addr);
+		var useCodename:Bool = isCodenameServer();
 		sys.thread.Thread.create(function() {
 			try {
 				client = new Client(addr);
-				client.create("room", buildOptions(), RoomState, function(err:HttpException, r:Room<RoomState>) {
-					_onJoin(err != null ? cast err : null, r, addr, onJoin);
-				});
+				if (useCodename) {
+					client.create("room", buildOptions(), CustomRoomState, function(err:HttpException, r:Room<CustomRoomState>) {
+						_onJoin(err != null ? cast err : null, cast r, addr, onJoin);
+					});
+				} else {
+					client.create("room", buildOptions(), RoomState, function(err:HttpException, r:Room<RoomState>) {
+						_onJoin(err != null ? cast err : null, cast r, addr, onJoin);
+					});
+				}
 			} catch (e:Dynamic) {
 				connecting = false;
 				runOnMain(() -> { if (onJoin != null) onJoin(e); });
@@ -313,12 +353,19 @@ class OnlineClient {
 			roomID = roomSecret.substring(0, split).trim();
 			roomAddress = roomSecret.substring(split + 1).trim();
 		}
+		var useCodename:Bool = isCodenameServer();
 		sys.thread.Thread.create(function() {
 			try {
 				client = new Client(roomAddress);
-				client.joinById(roomID, buildOptions(), RoomState, function(err:HttpException, r:Room<RoomState>) {
-					_onJoin(err != null ? cast err : null, r, roomAddress, onJoin);
-				});
+				if (useCodename) {
+					client.joinById(roomID, buildOptions(), CustomRoomState, function(err:HttpException, r:Room<CustomRoomState>) {
+						_onJoin(err != null ? cast err : null, cast r, roomAddress, onJoin);
+					});
+				} else {
+					client.joinById(roomID, buildOptions(), RoomState, function(err:HttpException, r:Room<RoomState>) {
+						_onJoin(err != null ? cast err : null, cast r, roomAddress, onJoin);
+					});
+				}
 			} catch (e:Dynamic) {
 				connecting = false;
 				runOnMain(() -> { if (onJoin != null) onJoin(e); });
@@ -326,7 +373,7 @@ class OnlineClient {
 		});
 	}
 
-	private static function _onJoin(err:Dynamic, r:Room<RoomState>, addr:String, ?onJoin:(err:Dynamic)->Void) {
+	private static function _onJoin(err:Dynamic, r:Room<Dynamic>, addr:String, ?onJoin:(err:Dynamic)->Void) {
 		if (err != null) {
 			connecting = false;
 			var msg = Std.string(err);
@@ -344,6 +391,7 @@ class OnlineClient {
 		connecting = false;
 		reconnecting = false;
 		chatHistory = [];
+		customRoomView = null;
 		Logs.infos('[Online] Joined room ' + r.roomId + ' (' + addr + ')');
 		ensureRoomMessageHandlers(r);
 
@@ -360,6 +408,8 @@ class OnlineClient {
 				if (room != leavingRoom) return;
 				room = null;
 				client = null;
+				address = null;
+				customRoomView = null;
 				connecting = false;
 				applyOnlineFocus(false);
 				onAlertMessage('Disconnected from room ($code).');
@@ -389,6 +439,7 @@ class OnlineClient {
 	}
 
 	private static function leaveInternal() {
+		customRoomView = null;
 		if (room != null) {
 			var oldRoom = room;
 			room = null;
@@ -396,6 +447,7 @@ class OnlineClient {
 			try { oldRoom.leave(true); } catch (_:Dynamic) {}
 		}
 		client = null;
+		address = null;
 		reconnecting = false;
 		connecting = false;
 		boundMessages = new StringMap();
@@ -424,9 +476,113 @@ class OnlineClient {
 		return room != null && room.state != null;
 	}
 
+	public static function getRoomState():RoomState {
+		if (room == null || room.state == null) return null;
+		if (Std.isOfType(room.state, CustomRoomState)) return syncCustomRoomState();
+		return cast room.state;
+	}
+
+	private static function syncCustomRoomState():RoomState {
+		if (room == null || room.state == null) return null;
+		var raw:CustomRoomState = cast room.state;
+		if (raw == null) return null;
+		var view:RoomState = customRoomView;
+		if (view == null) view = customRoomView = new RoomState();
+
+		view.song = raw.song == null ? "" : raw.song;
+		view.folder = raw.folder == null ? "" : raw.folder;
+		view.diff = raw.diff == null ? 0 : raw.diff;
+		if (raw.diffList != null && raw.diffList.items != null) {
+			view.diffList.items.resize(0);
+			for (d in raw.diffList.items) view.diffList.items.push(d);
+		}
+		view.stageName = "";
+		view.stageMod = "";
+		view.stageURL = "";
+		view.modDir = raw.modDir == null ? "" : raw.modDir;
+		view.modURL = raw.modURL == null ? "" : raw.modURL;
+		view.host = raw.host == null ? "" : raw.host;
+		view.isPrivate = raw.isPrivate;
+		view.networkOnly = false;
+		view.isStarted = raw.isStarted;
+		view.anarchyMode = raw.anarchyMode;
+		view.allPlayersChoose = raw.allPlayersChoose;
+		view.health = raw.health;
+		view.hideGF = false;
+		view.winCondition = raw.winCondition;
+		view.teamMode = raw.teamMode;
+		view.disableSkins = false;
+		view.royalMode = raw.royalMode;
+		view.royalModeDadSide = raw.royalModeDadSide;
+
+		view.gameplaySettings.items.clear();
+		if (raw.gameplaySettings != null)
+			for (k => v in raw.gameplaySettings) view.gameplaySettings.items.set(k, v);
+
+		if (raw.players != null && raw.players.items != null) {
+			var seen:Map<String, Bool> = new Map();
+			for (sid => cp in raw.players) {
+				if (cp == null) continue;
+				seen.set(sid, true);
+				var p:Player = view.players.items.get(sid);
+				if (p == null) {
+					p = new Player();
+					view.players.items.set(sid, p);
+				}
+				p.name = cp.name == null ? "" : cp.name;
+				p.ping = cp.ping;
+				p.hasSong = cp.hasSong;
+				p.hasLoaded = cp.hasLoaded;
+				p.verified = false;
+				p.status = cp.status == null ? "" : cp.status;
+				p.ox = cp.ox;
+				p.score = cp.score;
+				p.misses = cp.misses;
+				p.sicks = cp.sicks;
+				p.goods = cp.goods;
+				p.bads = cp.bads;
+				p.shits = cp.shits;
+				p.songPoints = 0;
+				p.maxCombo = cp.maxCombo;
+				p.bfSide = cp.bfSide;
+				p.hasEnded = cp.hasEnded;
+				p.isReady = cp.isReady;
+				p.points = 0;
+				p.botplay = false;
+				p.noteHold = cp.noteHold;
+			}
+			var keys:Array<String> = view.players.items._keys.copy();
+			for (sid in keys) if (!seen.exists(sid)) view.players.items.remove(sid);
+		}
+
+		if (raw.spectators != null && raw.spectators.items != null) {
+			var seenSpec:Map<String, Bool> = new Map();
+			for (sid => sp in raw.spectators) {
+				if (sp == null) continue;
+				seenSpec.set(sid, true);
+				var person:Person = view.spectators.items.get(sid);
+				if (person == null) {
+					person = new Person();
+					view.spectators.items.set(sid, person);
+				}
+				person.name = sp.name == null ? "" : sp.name;
+				person.ping = sp.ping;
+				person.hasSong = sp.hasSong;
+				person.hasLoaded = sp.hasLoaded;
+				person.verified = false;
+				person.status = sp.status == null ? "" : sp.status;
+			}
+			var specKeys:Array<String> = view.spectators.items._keys.copy();
+			for (sid in specKeys) if (!seenSpec.exists(sid)) view.spectators.items.remove(sid);
+		}
+		return view;
+	}
+
 	public static function getPlayerSelf():Player {
 		if (!isConnected()) return null;
-		return room.state.players.get(room.sessionId);
+		var state = getRoomState();
+		if (state == null || state.players == null) return null;
+		return state.players.get(room.sessionId);
 	}
 
 	public static function getSelfSID():String {
@@ -493,7 +649,13 @@ class OnlineClient {
 			try {
 				var http = new Http(addressToUrl(addr) + "/api/sez");
 				http.setHeader("Content-Type", "application/json");
-				http.setPostData(Json.stringify({message: message}));
+				var body:Dynamic = {message: message};
+				if (isCodenameServer()) {
+					var accountToken:String = OnlineAuth.getAuthToken();
+					if (accountToken != null && accountToken != "") http.setHeader("Authorization", "Bearer " + accountToken);
+					body.name = getNickname();
+				}
+				http.setPostData(Json.stringify(body));
 				http.onStatus = function(code:Int) status = code;
 				http.onData = function(_:String) {
 					if (status >= 200 && status < 300) ok = true;
