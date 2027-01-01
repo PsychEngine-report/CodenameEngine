@@ -282,22 +282,64 @@ class OnlineClient {
 		return options;
 	}
 
-	public static function createRoom(?onJoin:(err:Dynamic)->Void) {
+	public static function createRoom(?roomName:String, ?onJoin:(err:Dynamic)->Void) {
 		if (connecting || room != null) return;
 		leaveInternal();
 		connecting = true;
-		var addr = getDefaultServer();
-		Logs.infos('[Online] Creating room on ' + addr);
-		sys.thread.Thread.create(function() {
-			try {
-				client = new Client(addr);
-				client.create("room", buildOptions(), RoomState, function(err:HttpException, r:Room<RoomState>) {
-					_onJoin(err != null ? cast err : null, r, addr, onJoin);
-				});
-			} catch (e:Dynamic) {
+		
+		// First, get available rooms to find an empty pre-created lobby
+		getAvailableRooms(null, function(err:Dynamic, rooms:Array<Dynamic>) {
+			if (err != null) {
 				connecting = false;
-				runOnMain(() -> { if (onJoin != null) onJoin(e); });
+				runOnMain(() -> onAlertMessage('Could not fetch rooms: ' + Std.string(err)));
+				if (onJoin != null) runOnMain(() -> onJoin(err));
+				return;
 			}
+			
+			// Find an empty pre-created lobby (Lobby 1, Lobby 2, etc.)
+			var emptyLobby:Dynamic = null;
+			for (r in rooms) {
+				var clients = r.clients ?? 0;
+				var maxClients = r.maxClients ?? 6;
+				var name = r.player ?? "";
+				if (clients == 0 && name != "" && name.toLowerCase().startsWith("lobby")) {
+					emptyLobby = r;
+					break;
+				}
+			}
+			
+			if (emptyLobby == null) {
+				connecting = false;
+				runOnMain(() -> onAlertMessage('No available lobbies. Try again later.'));
+				if (onJoin != null) runOnMain(() -> onJoin("No available lobbies"));
+				return;
+			}
+			
+			Logs.infos('[Online] Hosting lobby: ' + emptyLobby.code);
+			
+			// Join the empty lobby via WebSocket (works on Render free tier)
+			var roomID = emptyLobby.code;
+			var roomAddress = getDefaultServer();
+			leaveInternal();
+			connecting = true;
+			
+			sys.thread.Thread.create(function() {
+				try {
+					client = new Client(roomAddress);
+					client.joinById(roomID, buildOptions(), RoomState, function(err:HttpException, r:Room<RoomState>) {
+						_onJoin(err != null ? cast err : null, r, roomAddress, function(err) {
+							if (err == null && roomName != null && roomName != "") {
+								// Rename the lobby to the player's chosen name
+								send("setRoomName", roomName);
+							}
+							if (onJoin != null) runOnMain(() -> onJoin(err));
+						});
+					});
+				} catch (e:Dynamic) {
+					connecting = false;
+					runOnMain(() -> { if (onJoin != null) onJoin(e); });
+				}
+			});
 		});
 	}
 
