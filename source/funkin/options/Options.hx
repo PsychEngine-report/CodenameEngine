@@ -313,12 +313,7 @@ class Options
 
 		flixel.sound.FlxSoundData.allowStreaming = streamedMusic;
 		FlxG.sound.defaultMusicGroup.volume = volumeMusic;
-		#if ONLINE_ENABLED
-		FlxG.autoPause = funkin.online.OnlineClient.room != null ? false : autoPause;
-		if (funkin.online.OnlineClient.room != null && FlxG.game != null) FlxG.game.focusLostFramerate = FlxG.drawFramerate;
-		#else
-		FlxG.autoPause = autoPause;
-		#end
+		applyAutoPause();
 
 		#if IMGUI_ENABLED
 		if (imguiMultiViewport) {
@@ -326,6 +321,16 @@ class Options
 		} else {
 			ImGuiIO.configFlags = ImGuiIO.configFlags & ~ImGuiConfigFlags.ViewportsEnable;
 		}
+		#end
+	}
+
+	public static function applyAutoPause() {
+		#if ONLINE_ENABLED
+		var online:Bool = funkin.online.OnlineClient.room != null;
+		FlxG.autoPause = online ? false : autoPause;
+		if (online && FlxG.game != null) FlxG.game.focusLostFramerate = FlxG.drawFramerate;
+		#else
+		FlxG.autoPause = autoPause;
 		#end
 	}
 

@@ -26,7 +26,7 @@ class GameplayOptions extends TreeMenuScreen {
 			parent.addMenu(new AdvancedGameplayOptions())));
 	}
 
-	private function __changeAutoPause() FlxG.autoPause = Options.autoPause;
+	private function __changeAutoPause() Options.applyAutoPause();
 	private function __changeOffset(offset:Float) Conductor.songOffset = offset;
 	private function __changeVolumeMusic(value:Float) FlxG.sound.defaultMusicGroup.volume = value;
 

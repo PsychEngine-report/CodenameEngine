@@ -331,8 +331,16 @@ class Main extends Sprite
 			} else {
 				if (imGuiActiveLastFrame) {
 					imGuiActiveLastFrame = false;
-					FlxG.autoPause = Options.autoPause;
-					FlxG.game.focusLostFramerate = 30;
+					#if ONLINE_ENABLED
+					if (funkin.online.OnlineClient.room != null) {
+						FlxG.autoPause = false;
+						FlxG.game.focusLostFramerate = FlxG.drawFramerate;
+					} else
+					#end
+					{
+						FlxG.autoPause = Options.autoPause;
+						FlxG.game.focusLostFramerate = 30;
+					}
 				}
 			}
 		}

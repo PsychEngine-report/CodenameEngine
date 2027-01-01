@@ -73,6 +73,9 @@ class OnlineClient {
 		initialised = true;
 		OnlineAuth.load();
 		FlxG.signals.postUpdate.add(processMainQueue);
+		FlxG.signals.focusLost.add(function() {
+			if (room != null) applyOnlineFocus(true);
+		});
 		if (!coreRegistered) {
 			coreRegistered = true;
 			addCore("ping", _ -> send("pong"));
@@ -406,7 +409,7 @@ class OnlineClient {
 
 	public static function applyOnlineFocus(active:Bool) {
 		if (FlxG.game == null) return;
-		if (active) {
+		if (active || room != null) {
 			FlxG.autoPause = false;
 			FlxG.game.focusLostFramerate = FlxG.drawFramerate;
 		} else {
