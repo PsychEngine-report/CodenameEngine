@@ -36,6 +36,7 @@ class OnlineClient {
 	public static inline var NETWORK_PROTOCOL:Int = 8;
 
 	public static var DEFAULT_SERVERS:Array<String> = [
+		"wss://cne-online.onrender.com",
 		"wss://funkin.sniro.boo",
 		"wss://peo-us-east.onrender.com",
 		"wss://gettinfreaky.onrender.com"
