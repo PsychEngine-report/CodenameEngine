@@ -139,9 +139,11 @@ class RoomBox extends FlxSpriteGroup {
 	public function new(room:Dynamic) {
 		super();
 		var meta:Dynamic = room.metadata;
-		var name:String = meta != null && meta.name != null ? Std.string(meta.name) : (room.name != null ? Std.string(room.name) : "???");
-		code = Std.string(room.roomId);
-		var pingMs:Dynamic = meta != null ? meta.ping : null;
+		var name:String = meta != null && meta.name != null ? Std.string(meta.name)
+			: (room.player != null ? Std.string(room.player)
+			: (room.name != null ? Std.string(room.name) : "???"));
+		code = Std.string(room.roomId != null ? room.roomId : (room.code != null ? room.code : ""));
+		var pingMs:Dynamic = meta != null && meta.ping != null ? meta.ping : (room.ping != null ? room.ping : null);
 		var points:Dynamic = meta != null ? meta.points : null;
 		var verified:Bool = meta != null && meta.verified == true;
 		var clients:Dynamic = room.clients != null ? room.clients : (meta != null ? meta.clients : 0);

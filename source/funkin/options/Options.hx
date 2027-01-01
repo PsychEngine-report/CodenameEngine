@@ -76,7 +76,8 @@ class Options
 	 * ONLINE
 	 */
 	public static var onlineNickname:String = "Player";
-	public static var onlineServer:String = null; // Optional custom server address (e.g. wss://host). Empty uses the official list.
+	public static var onlineServer:String = null; // Optional custom server address (e.g. wss://host). Empty uses the selected server type default.
+	public static var onlineServerType:String = "codename"; // "codename" (Funkin-Online-Server) or "psych" (Psych Online)
 	#end
 
 	/**
