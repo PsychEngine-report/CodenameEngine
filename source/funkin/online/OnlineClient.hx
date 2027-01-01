@@ -287,13 +287,57 @@ class OnlineClient {
 		leaveInternal();
 		connecting = true;
 		var addr = getDefaultServer();
-		Logs.infos('[Online] Creating room on ' + addr);
+		var url = addressToUrl(addr) + "/api/create-room";
+		Logs.infos('[Online] Creating room via API on ' + addr);
 		sys.thread.Thread.create(function() {
 			try {
-				client = new Client(addr);
-				client.create("room", buildOptions(), RoomState, function(err:HttpException, r:Room<RoomState>) {
-					_onJoin(err != null ? cast err : null, r, addr, onJoin);
+				var http = new Http(url);
+				http.setHeader("Content-Type", "application/json");
+				var body = JSON.stringify({
+					name: roomName ?? "Room",
+					protocol: CLIENT_PROTOCOL,
+					points: OnlineAuth.hasCredentials() ? OnlineAuth.points : 0,
+					arrowRGB: [],
+					gameplaySettings: {},
+					noteSkin: "",
+					noteSkinMod: "",
+					noteSkinURL: ""
 				});
+				http.setPostData(body);
+				var responseData:String = null;
+				var errStr:String = null;
+				http.onData = function(d:String) { responseData = d; };
+				http.onError = function(e:String) { errStr = e; };
+				try {
+					http.request(true);
+				} catch (e:Dynamic) {
+					if (errStr == null) errStr = Std.string(e);
+				}
+				// Wait a bit for response
+				if (responseData != null && responseData.trim() != "") {
+					try {
+						var parsed:Dynamic = Json.parse(responseData);
+						var roomID:String = parsed.roomId;
+						var roomName:String = parsed.name;
+						if (roomID != null) {
+							Logs.infos('[Online] Room created via API: ' + roomID);
+							// Join via WebSocket
+							client = new Client(addr);
+							client.joinById(roomID, buildOptions(), RoomState, function(err:HttpException, r:Room<RoomState>) {
+								_onJoin(err != null ? cast err : null, r, addr, onJoin);
+							});
+						} else {
+							connecting = false;
+							runOnMain(() -> { if (onJoin != null) onJoin(errStr || "No room ID returned"); });
+						}
+					} catch (e:Dynamic) {
+						connecting = false;
+						runOnMain(() -> { if (onJoin != null) onJoin(e); });
+					}
+				} else {
+					connecting = false;
+					runOnMain(() -> { if (onJoin != null) onJoin(errStr || "No response from server"); });
+				}
 			} catch (e:Dynamic) {
 				connecting = false;
 				runOnMain(() -> { if (onJoin != null) onJoin(e); });
