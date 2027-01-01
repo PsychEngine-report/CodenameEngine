@@ -48,8 +48,6 @@ class OnlineRoomSettingsSubstate extends MusicBeatSubstate {
 
 		addRow(Online.tr("settings.publicRoom", "Public Room"), Online.tr("settings.publicRoomDesc", "List this room in the FIND tab."), {get: () -> !Online.getRoomState().isPrivate, needsPerms: true},
 			(() -> sendPerm("togglePrivate")));
-		addRow(Online.tr("settings.networkOnly", "Only Network Players"), Online.tr("settings.networkOnlyDesc", "Only registered network accounts can join."), {get: () -> Online.getRoomState().networkOnly, needsPerms: true},
-			(() -> sendPerm("toggleNetworkOnly")));
 		addRow(Online.tr("settings.anarchy", "Anarchy Mode"), Online.tr("settings.anarchyDesc", "Gives every player host permissions."), {get: () -> Online.getRoomState().anarchyMode, needsPerms: true},
 			(() -> sendPerm("anarchyMode")));
 		addRow(Online.tr("settings.letPlayersChoose", "Let Players Choose"), Online.tr("settings.letPlayersChooseDesc", "Lets all players pick the song."), {get: () -> Online.getRoomState().allPlayersChoose, needsPerms: true},
@@ -62,8 +60,6 @@ class OnlineRoomSettingsSubstate extends MusicBeatSubstate {
 			(() -> sendPerm("royalMode")));
 		addRow(Online.tr("settings.oneLaneOpponent", "One Lane Mode Opponent Side"), Online.tr("settings.oneLaneOpponentDesc", "Use opponent side for One Lane Mode."), {get: () -> Online.getRoomState().royalModeDadSide, needsPerms: true},
 			(() -> sendPerm("royalModeDadSide")), () -> Online.getRoomState().royalMode);
-		addRow(Online.tr("settings.hideGF", "Hide Girlfriend"), Online.tr("settings.hideGFDesc", "Hides GF from the stage."), {get: () -> Online.getRoomState().hideGF, needsPerms: true},
-			(() -> sendPerm("toggleGF")));
 		addRow(Online.tr("settings.winCondition", "Win Condition"), Online.tr("settings.winConditionDesc", "Switch the winning condition."), {get: () -> false, needsPerms: true, noCheckbox: true, descFunc: () -> {
 			var c:Int = Std.int(cast Online.getRoomState().winCondition);
 			return (switch (c) {

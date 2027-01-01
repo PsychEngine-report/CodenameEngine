@@ -4,7 +4,6 @@ package funkin.backend.system.framerate;
 
 import funkin.backend.system.macros.StringMacro;
 import funkin.online.Online;
-import funkin.online.OnlineAuth;
 import funkin.online.OnlineClient;
 
 class NetworkInfo extends FramerateCategory {
@@ -27,7 +26,7 @@ class NetworkInfo extends FramerateCategory {
 			StringMacro.addLine(buf, '\nRoom: ' + OnlineClient.room.roomId);
 			if (self != null) {
 				StringMacro.addLine(buf, '\nSelf: ' + self.name + ' | Side: ' + (self.bfSide ? 'BF' : 'DAD') + ' | Host: ' + (Online.isHost() ? 'Yes' : 'No'));
-				StringMacro.addLine(buf, '\nPing: ' + self.ping + 'ms | Verified: ' + (self.verified ? 'Yes' : 'No') + ' | Players: ' + Online.getPlayerCount());
+				StringMacro.addLine(buf, '\nPing: ' + self.ping + 'ms | Players: ' + Online.getPlayerCount());
 			} else {
 				StringMacro.addLine(buf, '\nPlayers: ' + Online.getPlayerCount());
 			}
@@ -43,19 +42,6 @@ class NetworkInfo extends FramerateCategory {
 			StringMacro.addLine(buf, '\nServer: ' + OnlineClient.getDefaultServer());
 		}
 
-		OnlineAuth.load();
-		if (OnlineAuth.authID != null) {
-			if (OnlineAuth.accountName != null)
-				StringMacro.addLine(buf, '\nAccount: ' + OnlineAuth.accountName);
-			else
-				StringMacro.addLine(buf, '\nAccount: Logged in');
-			if (OnlineAuth.loggedIn)
-				StringMacro.addLine(buf, ' | ' + Math.round(OnlineAuth.points) + 'FP');
-			else
-				StringMacro.addLine(buf, ' (Not verified)');
-		} else {
-			StringMacro.addLine(buf, '\nAccount: Not logged in');
-		}
 		_text = buf.toString();
 		this.text.text = _text;
 		super.__enterFrame(t);

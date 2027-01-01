@@ -72,7 +72,6 @@ class OnlineClient {
 	public static function init() {
 		if (initialised) return;
 		initialised = true;
-		OnlineAuth.load();
 		FlxG.signals.postUpdate.add(processMainQueue);
 		FlxG.signals.focusLost.add(function() {
 			if (room != null) applyOnlineFocus(true);
@@ -270,21 +269,16 @@ class OnlineClient {
 	}
 
 	public static function buildOptions():Map<String, Dynamic> {
-		OnlineAuth.load();
 		var options:Map<String, Dynamic> = [
 			"name" => getNickname(),
 			"protocol" => CLIENT_PROTOCOL,
-			"points" => OnlineAuth.hasCredentials() ? OnlineAuth.points : 0,
+			"points" => 0,
 			"arrowRGB" => [],
 			"gameplaySettings" => new Map<String, Dynamic>(),
 			"noteSkin" => "",
 			"noteSkinMod" => "",
 			"noteSkinURL" => ""
 		];
-		if (OnlineAuth.authID != null && OnlineAuth.authToken != null) {
-			options.set("networkId", OnlineAuth.authID);
-			options.set("networkToken", OnlineAuth.authToken);
-		}
 		return options;
 	}
 
@@ -486,6 +480,41 @@ class OnlineClient {
 		});
 	}
 
+	public static function postFrontMessage(message:String, ?callback:(Bool, String)->Void):Void {
+		message = message == null ? "" : StringTools.trim(message);
+		if (message == "") {
+			if (callback != null) callback(false, "Empty message");
+			return;
+		}
+		var addr = getDefaultServer();
+		sys.thread.Thread.create(function() {
+			var ok:Bool = false;
+			var err:String = null;
+			var status:Int = 0;
+			try {
+				var http = new Http(addressToUrl(addr) + "/api/sez");
+				http.setHeader("Content-Type", "application/json");
+				http.setPostData(Json.stringify({message: message}));
+				http.onStatus = function(code:Int) status = code;
+				http.onData = function(_:String) {
+					if (status >= 200 && status < 300) ok = true;
+				};
+				http.onError = function(e:String) {
+					if (err == null) err = e;
+				};
+				http.request(true);
+				if (!ok && err == null) err = status > 0 ? 'Http Error #' + status : 'Request failed';
+			} catch (e:Dynamic) {
+				if (err == null) err = Std.string(e);
+			}
+			var outOk:Bool = ok;
+			var outErr:String = err;
+			runOnMain(function() {
+				if (callback != null) callback(outOk, outErr);
+			});
+		});
+	}
+
 	public static function fetchFront(callback:(data:Dynamic)->Void) {
 		var addr = address ?? getDefaultServer();
 		sys.thread.Thread.create(function() {
@@ -502,7 +531,7 @@ class OnlineClient {
 	}
 
 	/**
-	  * Sends Psych Online's `setSong` packet for a Codename chart. Returns true if sent.
+	  * Sends the Online `setSong` packet for a Codename chart. Returns true if sent.
 	  * will be removed after switching to custom server probably.
 	*/
 	public static function sendSetSong(songName:String, difficulty:String, ?diffList:Array<String>):Bool {

@@ -17,11 +17,11 @@ final class CommandLineHandler {
 			"-song [song] [difficulty] [variation]  | Go to PlayState with that song",
 			"-chart [song] [difficulty] [variation] | Go to Charter with that song",
 			#if ONLINE_ENABLED
-			"-online               					| Open the Psych Online menu",
+			"-online               					| Open the Online menu",
 			"-online-host          					| Open online menu and create a room",
 			"-online-room [code[;address]]          | Open online menu and join a room",
 			"-online-name [name]   					| Set nickname for this session",
-			"-online-server [url]  					| Set Psych Online server (ws:// or wss://)",
+			"-online-server [url]  					| Set Online server (ws:// or wss://)",
 			"-online-song [song] [difficulty]       | Auto-select a song in the lobby (host)",
 			"-online-auto-start    					| Auto ready/start after -online-song",
 			#end
