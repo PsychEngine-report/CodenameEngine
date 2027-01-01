@@ -94,10 +94,12 @@ class KeybindsOptions extends MusicBeatSubstate {
 					name: "ui.pause",
 					control: 'PAUSE'
 				},
+				#if ONLINE_ENABLED
 				{
 					name: "taunt",
 					control: 'TAUNT'
 				},
+				#end
 				{
 					name: "ui.changeMode",
 					control: 'CHANGE_MODE'

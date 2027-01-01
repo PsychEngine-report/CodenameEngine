@@ -1,5 +1,7 @@
 package funkin.backend.system.framerate;
 
+#if ONLINE_ENABLED
+
 import funkin.backend.system.macros.StringMacro;
 import funkin.online.Online;
 import funkin.online.OnlineAuth;
@@ -59,3 +61,4 @@ class NetworkInfo extends FramerateCategory {
 		super.__enterFrame(t);
 	}
 }
+#end

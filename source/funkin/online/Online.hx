@@ -1,5 +1,7 @@
 package funkin.online;
 
+#if ONLINE_ENABLED
+
 import funkin.game.PlayState;
 import funkin.game.StrumLine;
 import funkin.online.schema.Player;
@@ -191,3 +193,4 @@ class Online {
 		return OnlineAuth.accountName;
 	}
 }
+#end

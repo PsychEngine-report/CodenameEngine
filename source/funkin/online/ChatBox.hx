@@ -1,5 +1,7 @@
 package funkin.online;
 
+#if ONLINE_ENABLED
+
 import flixel.FlxCamera;
 import flixel.FlxG;
 import flixel.FlxSprite;
@@ -210,3 +212,4 @@ class ChatBox extends FlxTypedSpriteGroup<FlxSprite> {
 		super.destroy();
 	}
 }
+#end

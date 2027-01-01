@@ -1,5 +1,7 @@
 package funkin.menus;
 
+#if ONLINE_ENABLED
+
 import flixel.FlxCamera;
 import flixel.FlxG;
 import flixel.FlxSprite;
@@ -327,3 +329,4 @@ class OnlineResultsState extends MusicBeatState {
 		super.destroy();
 	}
 }
+#end

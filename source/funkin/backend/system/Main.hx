@@ -50,6 +50,7 @@ class Main extends Sprite
 	public static var goToVariation:String = null;
 	public static var goToCharter:Bool = false;
 
+	#if ONLINE_ENABLED
 	/** Online (Psych Online) command line entrypoints. */
 	public static var goToOnline:Bool = false;
 	public static var onlineRoom:String = null;
@@ -58,6 +59,7 @@ class Main extends Sprite
 	public static var onlineSong:String = null;
 	public static var onlineDifficulty:String = null;
 	public static var onlineAutoStart:Bool = false;
+	#end
 
 	public static var scaleMode:FunkinRatioScaleMode;
 	#if !mobile
@@ -108,8 +110,10 @@ class Main extends Sprite
 		FakeCallCamera.instance = new FakeCallCamera();
 
 		addChild(game = new FunkinGame(gameWidth, gameHeight, MainState, Options.framerate, Options.framerate, skipSplash, startFullscreen));
+		#if ONLINE_ENABLED
 		addChild(new funkin.online.Alert());
 		addChild(new funkin.online.LoadingScreen());
+		#end
 
 		#if HXCPP_GC_YIELDPOINT
 		// Basically asks Garbage Collector to run during idle pause instead of every allocations.
@@ -234,7 +238,9 @@ class Main extends Sprite
 		#end
 
 		ModsFolder.init();
+		#if ONLINE_ENABLED
 		funkin.online.OnlineClient.init();
+		#end
 		#if MOD_SUPPORT
 		if (FileSystem.exists("mods/autoload.txt"))
 			modToLoad = File.getContent("mods/autoload.txt").trim();

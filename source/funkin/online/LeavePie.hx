@@ -1,5 +1,7 @@
 package funkin.online;
 
+#if ONLINE_ENABLED
+
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.addons.display.FlxPieDial;
@@ -60,3 +62,4 @@ class LeavePie extends FlxTypedSpriteGroup<FlxSprite> {
 		fog.alpha = pieDial.amount;
 	}
 }
+#end

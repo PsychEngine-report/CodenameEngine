@@ -1,5 +1,7 @@
 package funkin.online;
 
+#if ONLINE_ENABLED
+
 import flixel.FlxG;
 import funkin.backend.assets.ModsFolder;
 import funkin.backend.assets.Paths;
@@ -536,3 +538,4 @@ class OnlineClient {
 		});
 	}
 }
+#end

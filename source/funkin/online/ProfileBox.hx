@@ -1,5 +1,7 @@
 package funkin.online;
 
+#if ONLINE_ENABLED
+
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.graphics.FlxGraphic;
@@ -169,3 +171,4 @@ class ProfileBox extends FlxSpriteGroup {
 		}
 	}
 }
+#end

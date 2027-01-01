@@ -1,5 +1,7 @@
 package funkin.menus;
 
+#if ONLINE_ENABLED
+
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.text.FlxText;
@@ -111,3 +113,4 @@ class OnlineVerifyCodeSubstate extends MusicBeatSubstate {
 		super.destroy();
 	}
 }
+#end

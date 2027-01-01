@@ -100,6 +100,7 @@ class PlayState extends MusicBeatState
 	 */
 	public var scripts:ScriptPack;
 
+	#if ONLINE_ENABLED
 	// ONLINE
 	public var online:Bool = false;
 	public var onlineSID:String = null;
@@ -127,6 +128,7 @@ class PlayState extends MusicBeatState
 	private var onlineSourceOffsets:Map<Character, Float> = new Map();
 	private var onlineCharacterSlotRefs:Array<Dynamic> = [];
 	private var onlineHideGF:Bool = false;
+	#end
 
 	/**
 	 * Array of all the players in the stage.
@@ -672,20 +674,25 @@ class PlayState extends MusicBeatState
 	}
 
 	private function get_health():Float {
+		#if ONLINE_ENABLED
 		if (online && funkin.online.Online.isConnected() && funkin.online.Online.getRoomState() != null) {
 			var h:Dynamic = funkin.online.Online.getRoomState().health;
 			if (h != null) return @:bypassAccessor health = FlxMath.bound(cast h + onlineHealthOffset, 0, maxHealth);
 		}
+		#end
 		return health;
 	}
 	private inline function set_health(v:Float) {
+		#if ONLINE_ENABLED
 		if (online && funkin.online.Online.isConnected() && funkin.online.Online.getRoomState() != null) {
 			var h:Dynamic = funkin.online.Online.getRoomState().health;
 			if (h != null) v = cast h;
 		}
+		#end
 		return health = FlxMath.bound(v, 0, maxHealth);
 	}
 	public function addOnlineHealthDelta(delta:Float) {
+		#if ONLINE_ENABLED
 		if (online && funkin.online.Online.isConnected() && funkin.online.Online.getRoomState() != null) {
 			var h:Dynamic = funkin.online.Online.getRoomState().health;
 			if (h != null) {
@@ -694,6 +701,7 @@ class PlayState extends MusicBeatState
 				return;
 			}
 		}
+		#end
 		health += delta;
 	}
 	private inline function set_maxHealth(v:Float) {
@@ -765,6 +773,7 @@ class PlayState extends MusicBeatState
 		#if REGION
 		instance = this;
 
+		#if ONLINE_ENABLED
 		online = funkin.online.Online.isConnected();
 		onlineSID = online ? funkin.online.Online.getSelfSID() : null;
 		if (online) {
@@ -773,6 +782,7 @@ class PlayState extends MusicBeatState
 			playCutscenes = false;
 			validScore = false;
 		}
+		#end
 		if (FlxG.sound.music != null) FlxG.sound.music.stop();
 
 		PauseSubState.script = Flags.DEFAULT_PAUSE_SCRIPT;
@@ -934,10 +944,12 @@ class PlayState extends MusicBeatState
 
 		add(strumLines);
 
+		#if ONLINE_ENABLED
 		if (online) {
 			setupOnlineStrumLines();
 			updateOnlineHideGF();
 		}
+		#end
 
 		splashHandler = new SplashHandler();
 		add(splashHandler);
@@ -1021,7 +1033,9 @@ class PlayState extends MusicBeatState
 
 		if (Flags.DEFAULT_HEALTH != null) health = Flags.DEFAULT_HEALTH;
 		else health = maxHealth / 2;
+		#if ONLINE_ENABLED
 		if (online) onlineHealthOffset = 0;
+		#end
 
 		iconArray.push(iconP1 = new HealthIcon(boyfriend != null ? boyfriend.getIcon() : Flags.DEFAULT_HEALTH_ICON, true));
 		iconArray.push(iconP2 = new HealthIcon(dad != null ? dad.getIcon() : Flags.DEFAULT_HEALTH_ICON, false));
@@ -1070,11 +1084,14 @@ class PlayState extends MusicBeatState
 	}
 
 	@:dox(hide) public override function createPost() {
+		#if ONLINE_ENABLED
 		if (online) {
 			inCutscene = true;
 			onlineWaitingForStart = true;
 			setupOnlineMessages();
-		} else startCutscene("", cutscene, null, true);
+		} else
+		#end
+		startCutscene("", cutscene, null, true);
 		super.createPost();
 
 		updateDiscordPresence();
@@ -1088,6 +1105,7 @@ class PlayState extends MusicBeatState
 
 		gameAndCharsCall("postCreate", null, "gamePostCreate");
 
+		#if ONLINE_ENABLED
 		if (online) {
 			funkin.online.OnlineClient.sendStatus("In-Game");
 			onlineCam = new FlxCamera();
@@ -1114,6 +1132,7 @@ class PlayState extends MusicBeatState
 			onlineLeavePie.cameras = [onlineCam];
 			add(onlineLeavePie);
 		}
+		#end
 	}
 
 	/**
@@ -1265,7 +1284,9 @@ class PlayState extends MusicBeatState
 		if (Flags.CHANGE_WINDOW_TITLE_PLAYSTATE) WindowUtils.resetAffixes();
 		SaveWarning.reset();
 
+		#if ONLINE_ENABLED
 		if (online) funkin.online.Online.clearListeners();
+		#end
 		instance = null;
 
 		if (Note.__customNoteTypeExists != null) Note.__customNoteTypeExists.clear();
@@ -1404,7 +1425,9 @@ class PlayState extends MusicBeatState
 	{
 		var event = gameAndCharsEvent("onSubstateClose", EventManager.get(StateEvent).recycle(subState));
 		if (event.cancelled) return;
+		#if ONLINE_ENABLED
 		if (online) onlinePaused = false;
+		#end
 
 		if (paused)
 		{
@@ -1484,6 +1507,7 @@ class PlayState extends MusicBeatState
 		var e = gameAndCharsEvent("onGamePause", EventManager.get(PauseGameEvent).recycle([], allowGitaroo));
 		if (e.cancelled) return;
 
+		#if ONLINE_ENABLED
 		if (online) {
 			if (onlinePaused || subState is PauseSubState) return;
 			onlinePaused = true;
@@ -1508,6 +1532,7 @@ class PlayState extends MusicBeatState
 			updateDiscordPresence();
 			return;
 		}
+		#end
 
 		persistentUpdate = false;
 		persistentDraw = true;
@@ -1649,10 +1674,14 @@ class PlayState extends MusicBeatState
 		scripts.callOne("update", elapsed);
 
 		if (inCutscene) {
+			#if ONLINE_ENABLED
 			if (online && onlineWaitingForStart) updateOnlineWaiting(elapsed);
+			#end
 			super.update(elapsed);
 			scripts.callOne("postUpdate", elapsed);
+			#if ONLINE_ENABLED
 			updateOnlineCharacterSync();
+			#end
 			return;
 		}
 
@@ -1692,11 +1721,16 @@ class PlayState extends MusicBeatState
 		while(events.length > 0 && events.last().time <= Conductor.songPosition)
 			executeEvent(events.pop());
 
+		#if ONLINE_ENABLED
 		var __chatFocused:Bool = onlineChatBox != null && onlineChatBox.focused;
 		var __chatConsumedPause:Bool = onlineChatBox != null && onlineChatBox.consumedPause;
 		if (onlineChatBox != null) onlineChatBox.consumedPause = false;
 		if (controls.PAUSE && startedCountdown && canPause && !onlinePaused && !__chatFocused && !__chatConsumedPause)
 			pauseGame();
+		#else
+		if (controls.PAUSE && startedCountdown && canPause)
+			pauseGame();
+		#end
 
 		if (generatedMusic)
 			moveCamera();
@@ -1705,9 +1739,14 @@ class PlayState extends MusicBeatState
 			updateCamZoom();
 
 		// RESET = Quick Game Over Screen
+		#if ONLINE_ENABLED
 		if (startedCountdown && controls.RESET && !online)
+		#else
+		if (startedCountdown && controls.RESET)
+		#end
 			gameOver();
 
+		#if ONLINE_ENABLED
 		if (!online) {
 			if (health <= 0 && canDie)
 				gameOver(boyfriend);
@@ -1728,14 +1767,21 @@ class PlayState extends MusicBeatState
 				if (online) funkin.online.OnlineClient.send("charPlay", [tauntAnim]);
 			}
 		}
+		#else
+		if (health <= 0 && canDie)
+			gameOver(boyfriend);
+		else if (health >= maxHealth && canDadDie)
+			gameOver(dad);
+		#end
 
 		if (!inCutscene) {
+			#if ONLINE_ENABLED
 			if (onlinePaused || __chatFocused) {
 				// Keep notes moving while paused/typing in chat, only block player input.
 				for (line in strumLines.members) if (line != null) line.updateNotes();
-			} else {
+			} else
+			#end
 				keyShit();
-			}
 		}
 
 		#if debug
@@ -1746,7 +1792,9 @@ class PlayState extends MusicBeatState
 		super.update(elapsed);
 
 		scripts.callOne("postUpdate", elapsed);
+		#if ONLINE_ENABLED
 		updateOnlineCharacterSync();
+		#end
 	}
 
 	override function draw() {
@@ -2051,7 +2099,9 @@ class PlayState extends MusicBeatState
 						oldChar.kill();
 					}
 					strumLine.characters[event.params[1]] = newChar;
+					#if ONLINE_ENABLED
 					if (online) syncOnlineCharactersAfterChange(oldChar, newChar, event.params[0], event.params[1]);
+					#end
 					newChar.scripts.event("onCharacterChange", scriptEvent);
 
 					//refresh icons
@@ -2148,6 +2198,7 @@ class PlayState extends MusicBeatState
 	 */
 	public function endSong():Void
 	{
+		#if ONLINE_ENABLED
 		if (online && !onlineCanEndSong) {
 			if (!onlineEndedSent) {
 				onlineEndedSent = true;
@@ -2158,6 +2209,7 @@ class PlayState extends MusicBeatState
 			}
 			return;
 		}
+		#end
 		if (gameAndCharsEvent("onSongEnd", new CancellableEvent()).cancelled) return;
 		endingSong = true;
 		canPause = false;
@@ -2231,8 +2283,10 @@ class PlayState extends MusicBeatState
 		}
 		else if (chartingMode)
 			FlxG.switchState(new funkin.editors.charter.Charter(SONG.meta.name, difficulty, variation, false));
+		#if ONLINE_ENABLED
 		else if (online)
 			FlxG.switchState(new funkin.menus.OnlineResultsState());
+		#end
 		else
 			FlxG.switchState(new FreeplayState());
 	}
@@ -2292,6 +2346,7 @@ class PlayState extends MusicBeatState
 			return;
 		}
 
+		#if ONLINE_ENABLED
 		var __onlineLocalLine:Bool = online && strumLine != null && !strumLine.cpu;
 		if (__onlineLocalLine) {
 			if (event.score != 0) funkin.online.OnlineClient.send("addScore", event.score);
@@ -2301,6 +2356,7 @@ class PlayState extends MusicBeatState
 				funkin.online.OnlineClient.send("noteMiss", [note.strumTime, note.strumID, note.isSustainNote, lineIdx, note.noteData, note.noteType]);
 			}
 		}
+		#end
 
 		if (strumLine != null) strumLine.addHealth(event.healthGain);
 		if (gf != null && event.gfSad && gf.hasAnimation(event.gfSadAnim))
@@ -2331,7 +2387,9 @@ class PlayState extends MusicBeatState
 
 				if(event.stunned) char.stunned = true;
 				char.playSingAnim(event.direction, event.animSuffix, MISS, event.forceAnim);
+				#if ONLINE_ENABLED
 				if (__onlineLocalLine && strumLine != null) sendOnlineCharPlay(char, strumLine, event.direction, event.animSuffix, false);
+				#end
 			}
 		}
 
@@ -2387,7 +2445,10 @@ class PlayState extends MusicBeatState
 			}
 		}
 
-		var __onlineLocalLine:Bool = online && strumLine != null && !strumLine.cpu;
+		var __onlineLocalLine:Bool = false;
+		#if ONLINE_ENABLED
+		__onlineLocalLine = online && strumLine != null && !strumLine.cpu;
+		#end
 		var event:NoteHitEvent;
 		if (strumLine != null && !strumLine.cpu)
 			event = EventManager.get(NoteHitEvent).recycle(rating.breaksCombo, !note.isSustainNote, !note.isSustainNote, null, null, null, note, strumLine.characters, true, note.noteType, note.animSuffix.getDefault(note.strumID < strumLine.members.length ? strumLine.members[note.strumID].animSuffix : strumLine.animSuffix), "game/score/", "", note.strumID, rating.score, note.isSustainNote ? null : rating.accuracy, rating.health, rating.name, Options.splashesEnabled && !note.isSustainNote && rating.splash, null, null, null, null, null, iconP1, true);
@@ -2401,12 +2462,14 @@ class PlayState extends MusicBeatState
 		note.noSustainClip = !event.clipSustain;
 
 		if (!event.cancelled) {
+			#if ONLINE_ENABLED
 			if (__onlineLocalLine) {
 				if (!note.isSustainNote && event.player) {
 					if (event.countScore && event.score != 0) funkin.online.OnlineClient.send("addScore", event.score);
 					funkin.online.OnlineClient.send("addHitJudge", event.rating);
 				}
 			}
+			#end
 
 			if (!note.isSustainNote) {
 				if (event.countScore) songScore += event.score;
@@ -2445,7 +2508,9 @@ class PlayState extends MusicBeatState
 				for(char in event.characters)
 					if (char != null) {
 						char.playSingAnim(event.direction, event.animSuffix, SING, event.forceAnim);
+						#if ONLINE_ENABLED
 						if (__onlineLocalLine && strumLine != null) sendOnlineCharPlay(char, strumLine, event.direction, event.animSuffix, false);
+						#end
 					}
 
 			if (event.note.__strum != null) {
@@ -2469,6 +2534,7 @@ class PlayState extends MusicBeatState
 		if (event.deleteNote) strumLine.deleteNote(note);
 		else note.updateSustainClip();
 
+		#if ONLINE_ENABLED
 		if (__onlineLocalLine && strumLine != null) {
 			var lineIdx = strumLines.members.indexOf(strumLine);
 			funkin.online.OnlineClient.send("noteHit", [
@@ -2483,6 +2549,7 @@ class PlayState extends MusicBeatState
 				funkin.online.OnlineClient.send("updateMaxCombo", onlineMaxCombo);
 			}
 		}
+		#end
 
 		gameAndCharsEvent("onPostNoteHit", event);
 	}
@@ -2661,6 +2728,7 @@ class PlayState extends MusicBeatState
 		}
 	}
 
+	#if ONLINE_ENABLED
 	// ONLINE HELPERS
 	public function getOnlineStrumLinesForSide(isBfSide:Bool):Array<StrumLine> {
 		var arr:Array<StrumLine> = [];
@@ -3378,6 +3446,8 @@ class PlayState extends MusicBeatState
 			funkin.online.OnlineClient.send("noteHold", held);
 		}
 	}
+
+	#end
 
 	// GETTERS & SETTERS
 	#if REGION

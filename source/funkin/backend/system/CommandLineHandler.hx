@@ -16,6 +16,7 @@ final class CommandLineHandler {
 			#end
 			"-song [song] [difficulty] [variation]  | Go to PlayState with that song",
 			"-chart [song] [difficulty] [variation] | Go to Charter with that song",
+			#if ONLINE_ENABLED
 			"-online               					| Open the Psych Online menu",
 			"-online-host          					| Open online menu and create a room",
 			"-online-room [code[;address]]          | Open online menu and join a room",
@@ -23,6 +24,7 @@ final class CommandLineHandler {
 			"-online-server [url]  					| Set Psych Online server (ws:// or wss://)",
 			"-online-song [song] [difficulty]       | Auto-select a song in the lobby (host)",
 			"-online-auto-start    					| Auto ready/start after -online-song",
+			#end
 			"-nocolor             					| Disables colors in the terminal",
 			"-nogpubitmap         					| Forces GPU only bitmaps off",
 			"-nocwdfix            					| Turns off automatic working directory fix",
@@ -111,6 +113,7 @@ final class CommandLineHandler {
 							}
 						}
 					}
+				#if ONLINE_ENABLED
 				case "-online":
 					Main.goToOnline = true;
 				case "-online-host":
@@ -151,6 +154,7 @@ final class CommandLineHandler {
 					}
 				case "-online-auto-start":
 					Main.onlineAutoStart = true;
+				#end
 				case "-nocolor":
 					Main.noTerminalColor = true;
 				case "-nogpubitmap":

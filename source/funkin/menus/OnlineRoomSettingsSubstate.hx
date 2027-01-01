@@ -1,5 +1,7 @@
 package funkin.menus;
 
+#if ONLINE_ENABLED
+
 import flixel.FlxCamera;
 import flixel.FlxG;
 import flixel.group.FlxGroup;
@@ -247,3 +249,4 @@ class SettingRow {
 		if (desc.text == null) desc.text = baseDesc;
 	}
 }
+#end

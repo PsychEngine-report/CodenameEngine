@@ -1,5 +1,7 @@
 package funkin.menus;
 
+#if ONLINE_ENABLED
+
 import flixel.FlxCamera;
 import flixel.FlxG;
 import flixel.FlxObject;
@@ -204,3 +206,4 @@ class RoomBox extends FlxSpriteGroup {
 			y = st.items.members[ID - 1].y + st.items.members[ID - 1].hitbox.height + 20;
 	}
 }
+#end

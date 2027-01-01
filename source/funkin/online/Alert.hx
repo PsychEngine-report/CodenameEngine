@@ -1,5 +1,7 @@
 package funkin.online;
 
+#if ONLINE_ENABLED
+
 import openfl.Assets;
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;
@@ -170,3 +172,4 @@ class Alert extends Sprite {
 		}
 	}
 }
+#end

@@ -40,10 +40,12 @@ class Character extends FunkinSprite implements IBeatReceiver implements IOffset
 	public var curCharacter:String = Flags.DEFAULT_CHARACTER;
 	public var sprite:String = Flags.DEFAULT_CHARACTER;
 
+	#if ONLINE_ENABLED
 	public var isMissing:Bool = false;
 	private var missTint:Bool = false;
 	private var pendingMissTint:Bool = false;
 	private var colorBeforeMiss:Array<Float> = null;
+	#end
 
 	public var lastHit:Float = Math.NEGATIVE_INFINITY;
 	public var holdTime:Float = 4;
@@ -298,6 +300,7 @@ class Character extends FunkinSprite implements IBeatReceiver implements IOffset
 		scripts.event("onPlaySingAnim", event);
 		if (event.cancelled) return;
 
+		#if ONLINE_ENABLED
 		var requested = getSingAnim(event.direction, event.suffix);
 		var wantsMiss = event.context == MISS || requested.endsWith("miss");
 		var hasRequested = hasAnimation(requested);
@@ -312,6 +315,9 @@ class Character extends FunkinSprite implements IBeatReceiver implements IOffset
 		pendingMissTint = forceTint;
 		playSingAnimUnsafe(event.direction, useSuffix, event.context, event.force, event.reversed, event.frame);
 		pendingMissTint = false;
+		#else
+		playSingAnimUnsafe(event.direction, hasAnimation(event.animName) ? event.suffix : "", event.context, event.force, event.reversed, event.frame);
+		#end
 	}
 
 	public function playSingAnimUnsafe(direction:Int, suffix:String = "", Context:PlayAnimContext = SING, Force:Bool = true, Reversed:Bool = false, Frame:Int = 0) {
@@ -322,6 +328,7 @@ class Character extends FunkinSprite implements IBeatReceiver implements IOffset
 		playAnim(event.animName, event.force, event.context, event.reversed, event.frame);
 	}
 
+	#if ONLINE_ENABLED
 	private function setMissTint(on:Bool) {
 		if (colorTransform == null) return;
 		if (on) {
@@ -339,12 +346,14 @@ class Character extends FunkinSprite implements IBeatReceiver implements IOffset
 			missTint = false;
 		}
 	}
+	#end
 
 	public override function playAnim(AnimName:String, ?Force:Bool, Context:PlayAnimContext = NONE, Reversed:Bool = false, Frame:Int = 0) {
 		var event = EventManager.get(PlayAnimEvent).recycle(AnimName, Force, Reversed, Frame, Context);
 		scripts.event("onPlayAnim", event);
 		if (event.cancelled) return;
 
+		#if ONLINE_ENABLED
 		var playName = event.animName;
 		var requestedMiss = playName != null && playName.endsWith("miss");
 		var forceTint = pendingMissTint;
@@ -375,6 +384,9 @@ class Character extends FunkinSprite implements IBeatReceiver implements IOffset
 			lastHit = Conductor.songPosition;
 
 		super.playAnim(playName, event.force, event.context, event.reverse, event.startingFrame);
+		#else
+		super.playAnim(event.animName, event.force, event.context, event.reverse, event.startingFrame);
+		#end
 
 		offset.set((isPlayer != playerOffsets) ? globalOffset.x : -globalOffset.x, -globalOffset.y);
 		if (event.context == SING || event.context == MISS)

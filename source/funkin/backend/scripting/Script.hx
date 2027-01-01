@@ -135,7 +135,9 @@ class Script extends FlxBasic implements IFlxDestroyable
 			"FunkinSprite" => funkin.backend.FunkinSprite,
 			"Alphabet" => funkin.menus.ui.Alphabet,
 			"Flags" => funkin.backend.system.Flags,
+			#if ONLINE_ENABLED
 			"Online" => funkin.online.Online,
+			#end
 
 			"CoolUtil" => funkin.backend.utils.CoolUtil,
 			"IniUtil" => funkin.backend.utils.IniUtil,

@@ -1,5 +1,7 @@
 package funkin.online;
 
+#if ONLINE_ENABLED
+
 import flixel.FlxG;
 import funkin.menus.OnlineMenuState;
 import haxe.Timer;
@@ -71,3 +73,4 @@ class LoadingScreen extends Sprite {
 		}
 	}
 }
+#end

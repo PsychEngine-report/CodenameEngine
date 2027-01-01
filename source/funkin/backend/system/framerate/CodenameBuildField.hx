@@ -25,7 +25,9 @@ class CodenameBuildField extends TextField {
 		text = '${Flags.VERSION_MESSAGE}';
 		#end
 
-		text += '\nCodename Engine Online v0.1.0 (Concept Build)';
+		#if ONLINE_ENABLED
+		text += '\n' + Flags.ONLINE_VERSION_MESSAGE;
+		#end
 
 		#if (debug || COMPILE_EXPERIMENTAL)
 		text += '\n${Flags.COMMIT_MESSAGE}';

@@ -63,6 +63,11 @@ class Flags {
 	@:lazy public static var VERSION:String = Application.current.meta.get('version');
 
 	@:lazy public static var VERSION_MESSAGE:String = 'Codename Engine v$VERSION';
+	#if ONLINE_ENABLED
+	public static var ONLINE_VERSION_MESSAGE:String = 'Codename Engine Online v0.1.0 (Concept Build)';
+	#else
+	public static var ONLINE_VERSION_MESSAGE:String = null;
+	#end
 
 	// -- Codename Engine's GitHub Information --
 	public static var REPO_OWNER:String = "CodenameCrew";

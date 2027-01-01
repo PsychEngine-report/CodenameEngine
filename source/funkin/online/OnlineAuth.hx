@@ -1,5 +1,7 @@
 package funkin.online;
 
+#if ONLINE_ENABLED
+
 import haxe.Json;
 import haxe.Http;
 import haxe.crypto.Base64;
@@ -228,3 +230,4 @@ class OnlineAuth {
 		});
 	}
 }
+#end

@@ -56,6 +56,10 @@
 
 	<!-- Comment this out to disable mods folder !-->
 	<haxedef name="MOD_SUPPORT" unless="web"/>
+	<haxedef name="ONLINE_ENABLED" if="ONLINE_ENABLED"/>
+
+	<!-- Comment this out to disable Online integration !-->
+	<define name="ONLINE_ENABLED"/>
 
 	<!-- Comment this out to disable translations folders !-->
 	<haxedef name="TRANSLATIONS_SUPPORT"/>
@@ -130,8 +134,8 @@
 
 	<haxelib name="hscript-improved"/>
 	<haxelib name="hxWebSockets"/>
-	<haxelib name="colyseus"/>
-	<haxelib name="colyseus-websocket"/>
+	<haxelib name="colyseus" if="ONLINE_ENABLED"/>
+	<haxelib name="colyseus-websocket" if="ONLINE_ENABLED"/>
 
 	<haxelib name="markdown" unless="STRIPPED_COMPILE"/>
 

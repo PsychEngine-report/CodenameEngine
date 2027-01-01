@@ -26,7 +26,9 @@ class MainMenuState extends MusicBeatState
 	var versionText:FunkinText;
 
 	var devModeWarning:FunkinText;
+	#if ONLINE_ENABLED
 	var onlineText:FunkinText;
+	#end
 
 	public var canAccessDebugMenus:Bool = !Flags.DISABLE_EDITORS;
 
@@ -87,11 +89,13 @@ class MainMenuState extends MusicBeatState
 		versionText.scrollFactor.set();
 		add(versionText);
 
+		#if ONLINE_ENABLED
 		onlineText = new FunkinText(0, 20, FlxG.width - 20, "ONLINE [O]", 24);
 		onlineText.x = FlxG.width - onlineText.width - 20;
 		onlineText.scrollFactor.set();
 		onlineText.alpha = 0.85;
 		add(onlineText);
+		#end
 
 		changeItem();
 
@@ -160,9 +164,11 @@ class MainMenuState extends MusicBeatState
 			if (controls.ACCEPT)
 				selectItem();
 
+			#if ONLINE_ENABLED
 			if (FlxG.keys.justPressed.O || (FlxG.mouse.justPressed && onlineText != null && FlxG.mouse.overlaps(onlineText))) {
 				goOnline();
 			}
+			#end
 
 			if (FlxG.mouse.justPressed && menuItems != null) {
 				for (index => sprite in menuItems.members) {
@@ -194,12 +200,14 @@ class MainMenuState extends MusicBeatState
 		return super.switchTo(nextState);
 	}
 
+	#if ONLINE_ENABLED
 	function goOnline() {
 		if (funkin.online.Online.isConnected() && funkin.online.Online.getRoomState() != null)
 			FlxG.switchState(new OnlineRoomState());
 		else
 			FlxG.switchState(new OnlineMenuState());
 	}
+	#end
 
 	function selectItem() {
 		selectedSomethin = true;
@@ -219,7 +227,9 @@ class MainMenuState extends MusicBeatState
 				case 'freeplay': FlxG.switchState(new FreeplayState());
 				case 'donate', 'credits': FlxG.switchState(new CreditsMain());  // kept donate for not breaking scripts, if you don't want donate to bring you to the credits menu, thats easy softcodable  - Nex
 				case 'options': FlxG.switchState(new OptionsMenu());
+				#if ONLINE_ENABLED
 				case 'online': goOnline();
+				#end
 			}
 		});
 	}

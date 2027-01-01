@@ -1,5 +1,7 @@
 package funkin.online.schema;
 
+#if ONLINE_ENABLED
+
 import io.colyseus.serializer.schema.Schema;
 import io.colyseus.serializer.schema.types.*;
 
@@ -22,3 +24,4 @@ class Person extends Schema {
 	@:type("string")
 	public var status:String = "";
 }
+#end

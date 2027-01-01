@@ -1,5 +1,7 @@
 package funkin.online.schema;
 
+#if ONLINE_ENABLED
+
 import io.colyseus.serializer.schema.Schema;
 import io.colyseus.serializer.schema.types.*;
 
@@ -11,3 +13,4 @@ class ColorArray extends Schema {
 	@:type("array", "number")
 	public var value:ArraySchema<Dynamic> = new ArraySchema<Dynamic>();
 }
+#end

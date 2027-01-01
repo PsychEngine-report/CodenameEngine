@@ -333,12 +333,14 @@ class FreeplayState extends MusicBeatState
 		if (controls.BACK || FlxG.mouse.justPressedRight)
 		{
 			CoolUtil.playMenuSFX(CANCEL, 0.7);
+			#if ONLINE_ENABLED
 			if (funkin.online.Online.isConnected() && OnlineRoomState.selectingSong)
 			{
 				OnlineRoomState.selectingSong = false;
 				FlxG.switchState(new OnlineRoomState());
 			}
 			else
+			#end
 				FlxG.switchState(new MainMenuState());
 		}
 
@@ -395,12 +397,14 @@ class FreeplayState extends MusicBeatState
 		Options.freeplayLastDifficulty = curDifficulties[curDifficulty];
 		Options.freeplayLastVariation = curSong.variant;
 
+		#if ONLINE_ENABLED
 		if (funkin.online.Online.isConnected() && OnlineRoomState.selectingSong) {
 			OnlineRoomState.selectingSong = false;
 			funkin.online.OnlineClient.sendSetSong(curSong.name, curDifficulties[curDifficulty], curDifficulties);
 			FlxG.switchState(new OnlineRoomState());
 			return;
 		}
+		#end
 
 		PlayState.loadSong(event.song, event.difficulty, event.variant, event.opponentMode, event.coopMode);
 		FlxG.switchState(new PlayState());

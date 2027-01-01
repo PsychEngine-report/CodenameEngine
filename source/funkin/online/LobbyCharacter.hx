@@ -1,5 +1,7 @@
 package funkin.online;
 
+#if ONLINE_ENABLED
+
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.text.FlxText;
@@ -108,3 +110,4 @@ class LobbyCharacter extends FlxTypedSpriteGroup<FlxSprite> {
 		if (character != null) character.playAnim(anim, force);
 	}
 }
+#end

@@ -1,5 +1,7 @@
 package funkin.online.schema;
 
+#if ONLINE_ENABLED
+
 import io.colyseus.serializer.schema.Schema;
 import io.colyseus.serializer.schema.types.*;
 
@@ -79,3 +81,4 @@ class RoomState extends Schema {
 	@:type("boolean")
 	public var royalModeDadSide:Bool = false;
 }
+#end

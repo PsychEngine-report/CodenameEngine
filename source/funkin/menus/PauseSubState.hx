@@ -41,8 +41,10 @@ class PauseSubState extends MusicBeatSubstate
 	public var game:PlayState = PlayState.instance; // shortcut
 
 	private var __cancelDefault:Bool = false;
+	#if ONLINE_ENABLED
 	public var keepRunning:Bool = false;
 	private var skipInputFrame:Bool = false;
+	#end
 
 	public function new(?items:Array<String>, ?selectCall:NameEvent->Void, ?excludeList:Array<ParentDisableable>, keepRunning:Bool = false) {
 		super();
@@ -50,8 +52,10 @@ class PauseSubState extends MusicBeatSubstate
 		parentDisablerExcludeList = excludeList != null ? excludeList : [];
 		menuItems = items != null ? items : Flags.DEFAULT_PAUSE_ITEMS.copy();
 		this.selectCall = selectCall;
+		#if ONLINE_ENABLED
 		this.keepRunning = keepRunning;
 		this.skipInputFrame = keepRunning;
+		#end
 	}
 
 	var parentDisabler:FunkinParentDisabler;
@@ -62,7 +66,9 @@ class PauseSubState extends MusicBeatSubstate
 		if (menuItems.contains("Exit to charter") && !PlayState.chartingMode)
 			menuItems.remove("Exit to charter");
 
+		#if ONLINE_ENABLED
 		if (!keepRunning)
+		#end
 			add(parentDisabler = new FunkinParentDisabler(parentDisablerExcludeList));
 
 		pauseScript = Script.create(Paths.script(script));
@@ -149,10 +155,12 @@ class PauseSubState extends MusicBeatSubstate
 
 		if (__cancelDefault) return;
 
+		#if ONLINE_ENABLED
 		if (skipInputFrame) {
 			skipInputFrame = false;
 			return;
 		}
+		#end
 
 		var upP = controls.UP_P;
 		var downP = controls.DOWN_P;
