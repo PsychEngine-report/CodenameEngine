@@ -88,6 +88,9 @@ class Main extends Sprite
 		funkin.backend.system.Main.fixWorkingDirectory();
 		pathBack = resolvePathBack();
 		funkin.backend.system.Logs.init();
+		if (Main.onlineServerOverride == null) {
+        	Main.onlineServerOverride = "wss://cne-online.onrender.com";
+    	}
 		#end
 	}
 
