@@ -282,7 +282,7 @@ class OnlineClient {
 		return options;
 	}
 
-	public static function createRoom(?roomName:String, ?onJoin:(err:Dynamic)->Void) {
+	public static function createRoom(?roomName:String, ?onJoin:(err:Bool)->Void) {
 		if (connecting || room != null) return;
 		leaveInternal();
 		connecting = true;
@@ -293,7 +293,7 @@ class OnlineClient {
 			try {
 				var http = new Http(url);
 				http.setHeader("Content-Type", "application/json");
-				var body = JSON.stringify({
+				var body = haxe.Json.stringify({
 					name: roomName ?? "Room",
 					protocol: CLIENT_PROTOCOL,
 					points: OnlineAuth.hasCredentials() ? OnlineAuth.points : 0,
@@ -324,28 +324,28 @@ class OnlineClient {
 							// Join via WebSocket
 							client = new Client(addr);
 							client.joinById(roomID, buildOptions(), RoomState, function(err:HttpException, r:Room<RoomState>) {
-								_onJoin(err != null ? cast err : null, r, addr, onJoin);
+								_onJoin(err != null ? true : false, r, addr, onJoin);
 							});
 						} else {
 							connecting = false;
-							runOnMain(() -> { if (onJoin != null) onJoin(errStr || "No room ID returned"); });
+							runOnMain(() -> { if (onJoin != null) onJoin(true); });
 						}
 					} catch (e:Dynamic) {
 						connecting = false;
-						runOnMain(() -> { if (onJoin != null) onJoin(e); });
+						runOnMain(() -> { if (onJoin != null) onJoin(true); });
 					}
 				} else {
 					connecting = false;
-					runOnMain(() -> { if (onJoin != null) onJoin(errStr || "No response from server"); });
+					runOnMain(() -> { if (onJoin != null) onJoin(true); });
 				}
 			} catch (e:Dynamic) {
 				connecting = false;
-				runOnMain(() -> { if (onJoin != null) onJoin(e); });
+				runOnMain(() -> { if (onJoin != null) onJoin(true); });
 			}
 		});
 	}
 
-	public static function joinRoom(roomSecret:String, ?onJoin:(err:Dynamic)->Void) {
+	public static function joinRoom(roomSecret:String, ?onJoin:(err:Bool)->Void) {
 		if (connecting || room != null || roomSecret == null) return;
 		roomSecret = roomSecret.trim();
 		if (roomSecret == "") return;
@@ -362,26 +362,20 @@ class OnlineClient {
 			try {
 				client = new Client(roomAddress);
 				client.joinById(roomID, buildOptions(), RoomState, function(err:HttpException, r:Room<RoomState>) {
-					_onJoin(err != null ? cast err : null, r, roomAddress, onJoin);
+					_onJoin(err != null, r, roomAddress, onJoin);
 				});
 			} catch (e:Dynamic) {
 				connecting = false;
-				runOnMain(() -> { if (onJoin != null) onJoin(e); });
+				runOnMain(() -> { if (onJoin != null) onJoin(true); });
 			}
 		});
 	}
 
-	private static function _onJoin(err:Dynamic, r:Room<RoomState>, addr:String, ?onJoin:(err:Dynamic)->Void) {
-		if (err != null) {
+	private static function _onJoin(err:Bool, r:Room<RoomState>, addr:String, ?onJoin:(err:Bool)->Void) {
+		if (err) {
 			connecting = false;
-			var msg = Std.string(err);
-			if (!(err is String)) {
-				var code:Dynamic = Reflect.field(err, "code");
-				var emsg:Dynamic = Reflect.field(err, "message");
-				if (emsg != null) msg = (code != null ? '$code - ' : '') + Std.string(emsg);
-			}
-			runOnMain(() -> onAlertMessage('Could not connect: $msg'));
-			if (onJoin != null) runOnMain(() -> onJoin(err));
+			runOnMain(() -> onAlertMessage('Could not connect to room'));
+			if (onJoin != null) runOnMain(() -> onJoin(true));
 			return;
 		}
 		room = r;
@@ -420,7 +414,7 @@ class OnlineClient {
 			while (r.state == null || r.state.players == null || r.state.players.get(r.sessionId) == null) {
 				if (tries-- <= 0 || room != r) {
 					if (room == r) leaveInternal();
-					if (onJoin != null) runOnMain(() -> onJoin("no state data"));
+					if (onJoin != null) runOnMain(() -> onJoin(true));
 					return;
 				}
 				Sys.sleep(0.2);
@@ -428,7 +422,7 @@ class OnlineClient {
 			Logs.infos('[Online] Received initial state, session ' + r.sessionId);
 			runOnMain(() -> {
 				applyOnlineFocus(true);
-				if (onJoin != null) onJoin(null);
+				if (onJoin != null) onJoin(false);
 			});
 		});
 	}

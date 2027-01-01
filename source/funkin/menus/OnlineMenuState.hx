@@ -49,11 +49,11 @@ class OnlineMenuState extends MusicBeatState {
 		if (autoRoom != null) daCoomCode = autoRoom;
 	}
 
-	function onRoomJoin(err:Dynamic) {
+	function onRoomJoin(err:Bool) {
 		LoadingScreen.toggle(false);
-		if (err != null) {
+		if (err) {
 			disableInput = false;
-			Alert.alert(Online.tr("menu.alertConnect", "Couldn't connect!"), Std.string(err));
+			Alert.alert(Online.tr("menu.alertConnect", "Couldn't connect!"), "Connection failed");
 			return;
 		}
 		FlxG.stage.removeEventListener(KeyboardEvent.KEY_DOWN, onKeyDown);
