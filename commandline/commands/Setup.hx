@@ -19,6 +19,20 @@ class Setup {
 		FileSystem.deleteDirectory(path);
 	}
 
+	private static function patchLimeLinuxBuild():Void {
+		try {
+			var path = ".haxelib/lime/git/project/Build.xml";
+			if (!FileSystem.exists(path)) return;
+			var content = File.getContent(path);
+			if (content.indexOf('name="-lGL"') >= 0 || content.indexOf("name='-lGL'") >= 0) return;
+			var old = '<section if="linux">\n\n\t\t\t\t<lib name="-lpthread" />';
+			if (content.indexOf(old) >= 0) {
+				content = StringTools.replace(content, old, '<section if="linux">\n\n\t\t\t\t<lib name="-lGL" />\n\t\t\t\t<lib name="-lpthread" />');
+				File.saveContent(path, content);
+			}
+		} catch (e:Dynamic) {}
+	}
+
 	public static function addMissingFolders(path:String):String {
 		#if sys
 		var folders:Array<String> = path.split("/");
@@ -243,6 +257,7 @@ class Setup {
 							} else {
 								command('haxelib$commandPrefix git ${lib.name} ${lib.url}${lib.ref != null ? ' ${lib.ref}' : ''}');
 							}
+							if (lib.name == "lime") patchLimeLinuxBuild();
 						case "custom":
 							command('haxelib$commandPrefix dev ${lib.name} "./libraries/${lib.name}"');
 						default:
