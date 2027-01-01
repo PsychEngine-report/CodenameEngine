@@ -14,6 +14,7 @@ import funkin.online.schema.RoomState;
 import haxe.Http;
 import haxe.Json;
 import haxe.crypto.Md5;
+import sys.thread.Thread;
 import haxe.ds.StringMap;
 import io.colyseus.Client;
 import io.colyseus.Room;
@@ -321,9 +322,14 @@ class OnlineClient {
 						var roomName:String = parsed.name;
 						if (roomID != null) {
 							Logs.infos('[Online] Room created via API: ' + roomID);
+							// Small delay to let room initialize on server
+							sys.thread.Thread.sleep(1.0);
 							// Join via WebSocket
 							client = new Client(addr);
 							client.joinById(roomID, buildOptions(), RoomState, function(err:HttpException, r:Room<RoomState>) {
+								if (err != null) {
+									Logs.error('[Online] Room join failed: ' + Std.string(err));
+								}
 								_onJoin(err != null ? true : false, r, addr, onJoin);
 							});
 						} else {
