@@ -9,7 +9,6 @@ import funkin.backend.system.Flags;
 import funkin.backend.system.Logs;
 import funkin.backend.system.Main;
 import funkin.game.PlayState;
-import funkin.online.OnlineAuth;
 import funkin.online.schema.Player;
 import funkin.online.schema.RoomState;
 import haxe.Http;
