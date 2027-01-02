@@ -142,9 +142,12 @@ class OnlineOptionsState extends MusicBeatState {
 	}
 
 	function toggleServerType() {
+		var hadAccount:Bool = OnlineAuth.hasCredentials();
+		if (hadAccount) OnlineAuth.logout();
 		OnlineClient.setServerType(OnlineClient.isCodenameServer() ? OnlineClient.SERVER_TYPE_PSYCH : OnlineClient.SERVER_TYPE_CODENAME);
 		if (OnlineClient.isCodenameServer()) OnlineAuth.syncNickname();
 		updateTexts();
+		if (hadAccount) Alert.alert(Online.tr("options.loggedOutTitle", "Logged out!"), Online.tr("options.loggedOutServer", "You have been logged out because the server was changed."));
 	}
 
 	function logoutAccount() {
@@ -256,10 +259,14 @@ class OnlineOptionsState extends MusicBeatState {
 			Options.onlineNickname = n;
 			Options.save();
 		} else if (editing == 2) {
+			var changedServer:Bool = text != server;
+			var hadAccount:Bool = changedServer && OnlineAuth.hasCredentials();
+			if (hadAccount) OnlineAuth.logout();
 			server = text;
 			Options.onlineServer = server == "" ? null : server;
 			Options.save();
 			editing = 0;
+			if (hadAccount) Alert.alert(Online.tr("options.loggedOutTitle", "Logged out!"), Online.tr("options.loggedOutServer", "You have been logged out because the server was changed."));
 		} else if (editing == 3) {
 			editing = 0;
 			if (text.length > 0) postGlobalMessage(text);

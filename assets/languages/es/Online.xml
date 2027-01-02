@@ -58,6 +58,7 @@
 		<str id="online.options.errorLogin">¡No se pudo iniciar sesión!</str>
 		<str id="online.options.loggedOutTitle">¡Sesión cerrada!</str>
 		<str id="online.options.loggedOutDesc">Has cerrado sesión en tu cuenta.</str>
+		<str id="online.options.loggedOutServer">Se ha cerrado la sesión porque se cambió el servidor.</str>
 		<str id="online.options.statusRenaming">Cambiando apodo...</str>
 		<str id="online.options.errorRename">¡No se pudo cambiar el apodo!</str>
 		<str id="online.options.nicknameChanged">¡Apodo cambiado!</str>

@@ -58,6 +58,7 @@
 		<str id="online.options.errorLogin">Não foi possível entrar!</str>
 		<str id="online.options.loggedOutTitle">Você saiu!</str>
 		<str id="online.options.loggedOutDesc">Você saiu da sua conta.</str>
+		<str id="online.options.loggedOutServer">Você saiu porque o servidor foi alterado.</str>
 		<str id="online.options.statusRenaming">Alterando apelido...</str>
 		<str id="online.options.errorRename">Não foi possível alterar o apelido!</str>
 		<str id="online.options.nicknameChanged">Apelido alterado!</str>

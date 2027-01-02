@@ -58,6 +58,7 @@
 		<str id="online.options.errorLogin">Couldn't login!</str>
 		<str id="online.options.loggedOutTitle">Logged out!</str>
 		<str id="online.options.loggedOutDesc">You have been logged out of your account.</str>
+		<str id="online.options.loggedOutServer">You have been logged out because the server was changed.</str>
 		<str id="online.options.statusRenaming">Changing nickname...</str>
 		<str id="online.options.errorRename">Couldn't change nickname!</str>
 		<str id="online.options.nicknameChanged">Nickname changed!</str>

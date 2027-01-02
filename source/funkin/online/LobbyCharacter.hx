@@ -33,7 +33,6 @@ class LobbyCharacter extends FlxTypedSpriteGroup<FlxSprite> {
 		this.sizeAdd = sizeAdd;
 		profileBox = new ProfileBox(player.name, false, 50, sizeAdd);
 		profileBox.autoCardHeight = true;
-		profileBox.text.text = player.name;
 		profileBox.setPosition(0, profileBoxYOffset);
 		add(profileBox);
 
@@ -81,12 +80,12 @@ class LobbyCharacter extends FlxTypedSpriteGroup<FlxSprite> {
 	public function updatePlayerText() {
 		if (profileBox == null) return;
 		if (profileBox.user != player.name) profileBox.updateData(player.name, false);
+		else profileBox.refreshDisplayName();
 		var ping:Dynamic = player.ping;
 		var sb = new StringBuf();
 		sb.add('Ping: ${ping}ms\n\n');
 		sb.add((player.status == null ? "" : player.status) + "\n");
 		sb.add((player.isReady ? "" : "NOT ") + "READY");
-		profileBox.text.text = player.name;
 		profileBox.desc.text = sb.toString();
 		profileBox.updatePositions();
 	}

@@ -58,6 +58,7 @@
 		<str id="online.options.errorLogin">Nie udało się zalogować!</str>
 		<str id="online.options.loggedOutTitle">Wylogowano!</str>
 		<str id="online.options.loggedOutDesc">Wylogowano z konta.</str>
+		<str id="online.options.loggedOutServer">Wylogowano, ponieważ zmieniono serwer.</str>
 		<str id="online.options.statusRenaming">Zmiana nicku...</str>
 		<str id="online.options.errorRename">Nie udało się zmienić nicku!</str>
 		<str id="online.options.nicknameChanged">Nick zmieniony!</str>

@@ -58,6 +58,7 @@
 		<str id="online.options.errorLogin">Accesso fallito!</str>
 		<str id="online.options.loggedOutTitle">Disconnesso!</str>
 		<str id="online.options.loggedOutDesc">Sei stato disconnesso dal tuo account.</str>
+		<str id="online.options.loggedOutServer">Sei stato disconnesso perché il server è stato cambiato.</str>
 		<str id="online.options.statusRenaming">Cambio nickname...</str>
 		<str id="online.options.errorRename">Impossibile cambiare il nickname!</str>
 		<str id="online.options.nicknameChanged">Nickname cambiato!</str>

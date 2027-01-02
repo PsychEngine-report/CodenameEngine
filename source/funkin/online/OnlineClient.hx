@@ -395,6 +395,10 @@ class OnlineClient {
 		customRoomView = null;
 		Logs.infos('[Online] Joined room ' + r.roomId + ' (' + addr + ')');
 		ensureRoomMessageHandlers(r);
+		if (isCodenameServer()) {
+			OnlineAuth.loadUserDirectory(null, true);
+			if (OnlineAuth.isLoggedIn()) OnlineAuth.refresh();
+		}
 
 		r.onError += function(code:Int, e:String) {
 			if (code == 524) {

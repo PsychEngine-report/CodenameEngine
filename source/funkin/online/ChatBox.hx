@@ -6,6 +6,7 @@ import flixel.FlxCamera;
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.text.FlxText;
+import flixel.text.FlxText.FlxTextFormat;
 import flixel.util.FlxColor;
 import funkin.backend.FunkinText;
 import funkin.backend.assets.Paths;
@@ -87,6 +88,27 @@ class ChatBox extends FlxTypedSpriteGroup<FlxSprite> {
 		instance.spawnMessage(data.content, data.hue);
 	}
 
+	static function applyLineFormat(line:ChatLine) {
+		if (line == null || line.rawContent == null) return;
+		var formatted = OnlineAuth.formatChatLine(line.rawContent);
+		if (line.text != formatted.text) line.text = formatted.text;
+		line.clearFormats();
+		var baseColor:FlxColor = line.rawHue != null ? FlxColor.fromHSL(line.rawHue, 1.0, 0.8) : FlxColor.WHITE;
+		line.color = baseColor;
+		if (formatted.nameEnd > 0 && formatted.roleColor != null && formatted.roleColor != "") {
+			var roleColor:Null<FlxColor> = FlxColor.fromString(formatted.roleColor);
+			if (roleColor != null) line.addFormat(new FlxTextFormat(roleColor), 0, formatted.nameEnd);
+		}
+	}
+
+	public static function refreshNames() {
+		if (instance == null || instance.chatGroup == null) return;
+		for (msg in instance.chatGroup.members) {
+			if (msg == null || !Std.isOfType(msg, ChatLine)) continue;
+			applyLineFormat(cast msg);
+		}
+	}
+
 	static function parseLog(raw:Dynamic):{content:String, hue:Null<Float>} {
 		if (raw == null) return {content: "", hue: null};
 		try {
@@ -98,9 +120,12 @@ class ChatBox extends FlxTypedSpriteGroup<FlxSprite> {
 	}
 
 	function spawnMessage(content:String, hue:Null<Float>) {
-		var color = hue != null ? FlxColor.fromHSL(hue, 1.0, 0.8) : FlxColor.WHITE;
-		var msg = new FlxText(8, 0, 590, content);
+		var color:FlxColor = hue != null ? FlxColor.fromHSL(hue, 1.0, 0.8) : FlxColor.WHITE;
+		var msg = new ChatLine(8, 0, 590, OnlineAuth.formatChatContent(content));
+		msg.rawContent = content;
+		msg.rawHue = hue;
 		msg.setFormat(Paths.font("vcr.ttf"), 16, color, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		applyLineFormat(msg);
 		chatGroup.insert(0, msg);
 		while (chatGroup.length > 22) chatGroup.remove(chatGroup.members[chatGroup.length - 1], true);
 		targetAlpha = 5;
@@ -211,5 +236,10 @@ class ChatBox extends FlxTypedSpriteGroup<FlxSprite> {
 		if (instance == this) instance = null;
 		super.destroy();
 	}
+}
+
+private class ChatLine extends FlxText {
+	public var rawContent:String = "";
+	public var rawHue:Null<Float> = null;
 }
 #end

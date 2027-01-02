@@ -13,6 +13,7 @@ import funkin.backend.utils.CoolUtil;
 import funkin.online.Alert;
 import funkin.online.LoadingScreen;
 import funkin.online.Online;
+import funkin.online.OnlineAuth;
 import funkin.online.OnlineClient;
 import funkin.options.Options;
 import lime.system.Clipboard;
@@ -78,6 +79,10 @@ class OnlineMenuState extends MusicBeatState {
 	override function create() {
 		super.create();
 		OnlineClient.init();
+		if (OnlineClient.isCodenameServer()) {
+			OnlineAuth.loadUserDirectory();
+			if (OnlineAuth.isLoggedIn()) OnlineAuth.refresh();
+		}
 		Online.clearListeners();
 		LoadingScreen.toggle(false);
 		FlxG.mouse.visible = true;
