@@ -1,0 +1,136 @@
+# Builds Codename Engine Online for jailbroken PS5 by merging this fork's changes
+# into Richie133's PS5 port. Output: PPSA52210.zip (homebrew app folder, not a PKG).
+name: PS5 Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PORT_COMMIT: e8b030da822b823055d9dcc706816098be2ee583
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - name: Check out the online fork
+        uses: actions/checkout@v5
+        with:
+          path: online
+
+      - name: Check out the PS5 port
+        uses: actions/checkout@v5
+        with:
+          repository: Richie133/Friday-Night-Funkin-Codename-Ps5-port
+          ref: ${{ env.PORT_COMMIT }}
+          path: port
+
+      - name: Check out the upstream base
+        run: |
+          git clone --filter=blob:none https://github.com/CodenameCrew/CodenameEngine base
+          git -C base checkout -q "$(grep -oE '[0-9a-f]{40}' port/engine/UPSTREAM_COMMIT | head -1)"
+
+      - name: Merge the online code into the port
+        run: |
+          cat > merge.py <<'PY'
+          import os,sys,shutil,subprocess,filecmp
+          base,port,online=sys.argv[1:4]
+          conf=[];n=0
+          for root,dirs,files in os.walk(online):
+              dirs[:]=[d for d in dirs if d not in('.git','.github','assets','art')]
+              for f in files:
+                  o=os.path.join(root,f); r=os.path.relpath(o,online); b=os.path.join(base,r); p=os.path.join(port,r)
+                  if os.path.islink(o): continue
+                  if os.path.exists(b) and filecmp.cmp(o,b,False): continue
+                  n+=1
+                  if not os.path.exists(p):
+                      if os.path.exists(b): conf.append(r+' (removed by port)'); continue
+                      os.makedirs(os.path.dirname(p) or '.',exist_ok=True); shutil.copy(o,p)
+                  elif filecmp.cmp(o,p,False): continue
+                  elif os.path.exists(b) and filecmp.cmp(b,p,False): shutil.copy(o,p)
+                  elif os.path.exists(b):
+                      if subprocess.run(['git','merge-file','-q',p,b,o]).returncode: conf.append(r)
+                  else: conf.append(r+' (added by both)')
+          known={'project.xml','source/funkin/menus/MainMenuState.hx'}
+          conf=[c for c in conf if c.split(' ')[0] not in ('README.md','.gitignore')]
+          print(n,'online changes;',len(conf),'conflicts')
+          for c in conf: print('CONFLICT',c)
+          sys.exit(1 if set(conf)-known else 0)
+          PY
+          python3 merge.py base port/engine online
+          cat > resolve.py <<'PY'
+          import re
+          def fix(path, fn):
+              s = open(path).read()
+              s, n = re.subn(r'<<<<<<< [^\n]*\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n', fn, s, flags=re.S)
+              assert n == 1, path + ': expected exactly one conflict, found ' + str(n)
+              open(path, 'w').write(s)
+          # keep the port's company name so existing saves still load
+          fix('port/engine/project.xml', lambda m: m[1])
+          # keep both: the PS5 button hints and the ONLINE label
+          fix('port/engine/source/funkin/menus/MainMenuState.hx', lambda m: m[1] + '\t\t#end\n\n' + m[2])
+          PY
+          python3 resolve.py
+          cat > assets.py <<'PY'
+          import os, shutil, filecmp
+          for root, _, files in os.walk('online/assets'):
+              for f in files:
+                  o = os.path.join(root, f); r = os.path.relpath(o, 'online/assets')
+                  b = os.path.join('base/assets', r)
+                  if not os.path.exists(b) or not filecmp.cmp(o, b, False):
+                      d = os.path.join('online-assets', r)
+                      os.makedirs(os.path.dirname(d), exist_ok=True); shutil.copy(o, d)
+          PY
+          python3 assets.py
+
+      - name: Install the toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends make ninja-build ccache python3 unzip zip curl wget tar \
+            pkg-config clang-18 lld-18 llvm-18 libclang-rt-18-dev libc++-18-dev libc++abi-18-dev zlib1g-dev
+          # for Lime's Linux ndll, which Lime's tools load (the same list as Codename Engine's CI)
+          sudo apt-get install -y -qq \
+            libegl1-mesa-dev libgl1-mesa-dev libibus-1.0-dev libdbus-1-dev libdecor-0-dev libudev-dev libgbm-dev libdrm-dev \
+            libpng-dev libturbojpeg-dev libvorbis-dev libopenal-dev libglu1-mesa-dev libmbedtls-dev libuv1-dev libsqlite3-dev \
+            libx11-dev libxext-dev libxfixes-dev libxi-dev libxinerama-dev libxkbcommon-dev libxcursor-dev libxrandr-dev \
+            libxss-dev libxt-dev libxtst-dev libxv-dev libxxf86vm-dev libwayland-dev wayland-protocols \
+            libpulse-dev libasound2-dev libpipewire-0.3-dev libsndio-dev libjack-dev
+          for tool in clang clang++ ld.lld llvm-ar llvm-ranlib; do
+            sudo ln -sf "/usr/bin/$tool-18" "/usr/local/bin/$tool"
+          done
+
+      - uses: krdlab/setup-haxe@v1
+        with:
+          haxe-version: 4.3.7
+
+      - name: Haxe libraries
+        working-directory: port
+        run: |
+          mkdir -p engine/assets
+          tools/setup-haxelibs.sh
+          haxelib install colyseus 0.17.13 --always
+          haxelib install colyseus-websocket 1.0.15 --always
+
+      - name: Use our icon tile
+        run: cp online/.github/ps5-icon0.png port/sce_sys/icon0.png
+
+      - name: Build
+        working-directory: port
+        env:
+          HAXELIB_SKIP_SETUP: 1
+        run: |
+          ps5/tools/build-ps5.sh
+          unzip -tq dist/PPSA52210.zip
+          test -s dist/PPSA52210/eboot.bin
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: CodenameOnline-PS5
+          if-no-files-found: error
+          path: |
+            port/dist/PPSA52210.zip
+            port/dist/PPSA52210-symbols.txt.gz
+            online-assets
