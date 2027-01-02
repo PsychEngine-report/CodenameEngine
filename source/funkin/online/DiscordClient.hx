@@ -173,8 +173,9 @@ class DiscordClient
 			var roomState = OnlineClient.getRoomState();
 			if (!roomState.isPrivate)
 			{
-				p.partyId = OnlineClient.getRoomSecret(true);
-				p.joinSecret = p.partyId;
+				var roomSecret = OnlineClient.getRoomSecret(true);
+				p.partyId = roomSecret;
+				p.joinSecret = roomSecret + "_join";
 				p.state = "In a Public Room";
 			}
 			else
