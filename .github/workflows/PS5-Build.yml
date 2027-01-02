@@ -115,7 +115,7 @@ jobs:
           haxelib install colyseus-websocket 1.0.15 --always
 
       - name: Use our icon tile
-        run: cp ‎art/icons/ps5-icon0.png port/sce_sys/icon0.png
+        run: cp art/icons/ps5-icon0.png port/sce_sys/icon0.png
 
       - name: Build
         working-directory: port
