@@ -243,6 +243,9 @@ class Main extends Sprite
 		ModsFolder.init();
 		#if ONLINE_ENABLED
 		funkin.online.OnlineClient.init();
+		#if DISCORD_RPC
+		funkin.online.DiscordClient.prepare();
+		#end
 		#end
 		#if MOD_SUPPORT
 		if (FileSystem.exists("mods/autoload.txt"))
@@ -347,6 +350,12 @@ class Main extends Sprite
 				}
 			}
 		}
+		#end
+
+		#if ONLINE_ENABLED
+		#if DISCORD_RPC
+		funkin.online.DiscordClient.updatePresence();
+		#end
 		#end
 
 		if (PlayerSettings.solo.controls.FPS_COUNTER && Options.fpsCounter)
