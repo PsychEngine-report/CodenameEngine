@@ -204,14 +204,8 @@ class ChatBox extends FlxTypedSpriteGroup<FlxSprite> {
 		typeHint.alpha = focused ? 0.85 : 0.55;
 		typeText.alpha = 0.95;
 
-		bg.visible = focused;
-		if (focused) {
-			bg.x = 0;
-			bg.y = FlxG.height - chatHeight;
-			bg.alpha = 0.55;
-		}
-
 		var y:Float = FlxG.height - 36;
+		var topY:Float = y;
 		for (i in 0...chatGroup.length) {
 			var msg = chatGroup.members[i];
 			if (msg == null) continue;
@@ -220,10 +214,27 @@ class ChatBox extends FlxTypedSpriteGroup<FlxSprite> {
 			if (i == 0) {
 				msg.visible = true;
 				msg.alpha = focused ? 1 : Math.max(0, Math.min(1, targetAlpha / 5));
+				if (msg.visible) topY = Math.min(topY, msg.y);
 			} else {
 				msg.visible = focused;
 				msg.alpha = focused ? 0.9 : 0;
+				if (msg.visible) topY = Math.min(topY, msg.y);
 			}
+		}
+
+		var bgVisible:Bool = focused || (chatGroup.length > 0 && targetAlpha > 0);
+		bg.visible = bgVisible;
+		if (bgVisible) {
+			var bgY:Float = Math.max(0, topY - 6);
+			var bgHeight:Int = Std.int(FlxG.height - bgY);
+			if (bgHeight < 1) bgHeight = 1;
+			if (bg.frameHeight != bgHeight) {
+				bg.makeGraphic(600, bgHeight, FlxColor.BLACK);
+				bg.updateHitbox();
+			}
+			bg.x = 0;
+			bg.y = bgY;
+			bg.alpha = focused ? 0.55 : 0.45;
 		}
 
 		if (!focused && targetAlpha > 0) targetAlpha -= elapsed;

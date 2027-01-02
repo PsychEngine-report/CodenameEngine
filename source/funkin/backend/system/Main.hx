@@ -88,6 +88,11 @@ class Main extends Sprite
 		funkin.backend.system.Main.fixWorkingDirectory();
 		pathBack = resolvePathBack();
 		funkin.backend.system.Logs.init();
+		#if ONLINE_ENABLED
+		if (Main.onlineServerOverride == null) {
+			Main.onlineServerOverride = "wss://cne-online.onrender.com";
+		}
+		#end
 		#end
 	}
 
@@ -240,6 +245,9 @@ class Main extends Sprite
 		ModsFolder.init();
 		#if ONLINE_ENABLED
 		funkin.online.OnlineClient.init();
+		#if DISCORD_RPC
+		funkin.online.DiscordClient.prepare();
+		#end
 		#end
 		#if MOD_SUPPORT
 		if (FileSystem.exists("mods/autoload.txt"))
@@ -344,6 +352,12 @@ class Main extends Sprite
 				}
 			}
 		}
+		#end
+
+		#if ONLINE_ENABLED
+		#if DISCORD_RPC
+		funkin.online.DiscordClient.updatePresence();
+		#end
 		#end
 
 		if (PlayerSettings.solo.controls.FPS_COUNTER && Options.fpsCounter)

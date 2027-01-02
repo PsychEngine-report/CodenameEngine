@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<language>
+	<group name="PlayState">
+		<str id="game.score">Score:{0}</str>
+		<str id="game.misses">Loupées:{0}</str>
+		<str id="game.comboBreaks">Combo Breaks:{0}</str>
+		<str id="game.accuracy">Pourcentage:{0} - {1}</str>
+		<str id="game.combo">Combo:{0}</str>
+
+		<str id="game.rating.[N/A]">[N/A]</str>
+		<str id="game.rating.F">F</str>
+		<str id="game.rating.E">E</str>
+		<str id="game.rating.D">D</str>
+		<str id="game.rating.C">C</str>
+		<str id="game.rating.B">B</str>
+		<str id="game.rating.A">A</str>
+		<str id="game.rating.S">S</str>
+		<str id="game.rating.S++">S++</str>
+	</group>
+
+	<group name="StoryMenu">
+		<str id="story.score">SCORE DE LA SEMAINE:{0}</str>
+		<str id="story.tracks">MUSIQUES</str>
+	</group>
+
+	<group name="Freeplay">
+		<str id="freeplay.score">MEILLEUR SCORE:{0}</str>
+		<str id="freeplay.solo">Solo</str>
+		<str id="freeplay.opponentMode">Mode Adversaire</str>
+		<str id="freeplay.coopMode">Mode Co-op</str>
+		<str id="freeplay.coopModeSwitched">Mode Co-op (Inversé)</str>
+	</group>
+
+	<group name="Pause">
+		<group name="PauseOptions">
+			<str id="pause.resume">Reprendre</str>
+			<str id="pause.restartSong">Recommencer la Chanson</str>
+			<str id="pause.changeControls">Changer les Contrôles</str>
+			<str id="pause.changeOptions">Changer les Options</str>
+			<str id="pause.exitToMenu">Quitter vers le Menu</str>
+			<str id="pause.exittolobby">Quitter vers le Lobby</str>
+			<str id="pause.exitToLobby">Quitter vers le Lobby</str>
+			<str id="pause.leaveroom">Quitter la salle</str>
+			<str id="pause.leaveRoom">Quitter la salle</str>
+			<str id="pause.exitToCharter">Quitter vers l'Éditeur</str>
+			<str id="pause.resumeCutscene">Reprendre la cinématique</str>
+			<str id="pause.skipCutscene">Passer la cinématique</str>
+			<str id="pause.restartCutscene">Recommencer la cinématique</str>
+		</group>
+
+		<str id="pause.deathCounter">Blue balled: {0}</str>
+		<str id="pause.coopMode">MODE CO-OP</str>
+		<str id="pause.opponentMode">MODE ADVERSAIRE</str>
+	</group>
+
+	<group name="Credits">
+		<group name="CreditsCodename">
+			<str id="credits.mainDev" notrim="true"> *- Membre public des développeurs!*</str>
+			<str id="credits.totalContributions">Contributions Totales: ~{0}~ / *{1}* (~{2}%~) - Sélectionnez pour ouvrir le compte GitHub</str>
+			<str id="credits.downloadingList">Téléchargement de la liste...</str>
+			<str id="credits.allContributors">Tous les contributeurs de ce projet! - Appuyez sur REINITIALISER pour mettre à jour la liste (Une réinitialisation toutes les 2 minutes).</str>
+		</group>
+		<group name="CreditsMain">
+			<str id="credits.name">Crédits</str>
+			<str id="credits.madePossible">Les personnes qui ont rendu cela possible!</str>
+			<str id="credits.selectCodename">Sélectionnez ceci pour voir tous les contributeurs du moteur!</str>
+			<str id="credits.selectBase">Sélectionnez ceci pour ouvrir la page itch.io du jeu original et faire un don!</str>
+		</group>
+	</group>
+
+	<group name="Mods">
+		<str id="mods.disableMods">Désactiver les Mods</str>
+		<str id="mods.modsTitle">Sélectionner un Mod</str>
+		<str id="mods.addonsTitle">Basculer les Addons</str>
+		<str id="mods.addonsChanged">Pour appliquer les changements d'addon, sélectionnez un mod.</str>
+	</group>
+
+	<group name="MainMenu">
+		<str id="mainMenu.commit">Commit: {0} ({1})</str>
+		<str id="mainMenu.openMods">[{0}] Ouvrir le menu des Mods</str>
+	</group>
+
+	<group name="Updater">
+		<group name="UpdateAvailable">
+			<str id="updateAvailable.title">NOUVELLE MISE À JOUR</str>
+			<str id="updateAvailable.install">INSTALLER</str>
+			<str id="updateAvailable.skip">IGNORER</str>
+		</group>
+		<group name="UpdateScreen">
+			<str id="updateScreen.general-1">Préparation de l'installation de la mise à jour...</str>
+			<str id="updateScreen.part-1">Création du dossier d'installation et nettoyage des anciens fichiers de mise à jour...</str>
+
+			<str id="updateScreen.general-2">Téléchargement des ressources de mise à jour...</str>
+			<str id="updateScreen.part-2">Téléchargement des Ressources...</str>
+
+			<str id="updateScreen.general-3">Extraction des Ressources de Mise à Jour</str>
+			<str id="updateScreen.part-3">Déplacement vers l'emplacement d'installation</str>
+
+			<str id="updateScreen.general-4">Finalisation de la mise à jour...</str>
+			<str id="updateScreen.part-4">...</str>
+		</group>
+	</group>
+
+	<group name="Difficulties">
+		<str id="diff.easy">Facile</str>
+		<str id="diff.normal">Normal</str>
+		<str id="diff.hard">Difficile</str>
+		<str id="diff.erect">Erect</str>
+		<str id="diff.nightmare">Cauchemar</str>
+	</group>
+</language>

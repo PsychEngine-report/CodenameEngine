@@ -315,22 +315,24 @@ class OnlineClient {
 		return options;
 	}
 
-	public static function createRoom(?onJoin:(err:Dynamic)->Void) {
+	public static function createRoom(?onJoin:(err:Dynamic)->Void, ?isPrivate:Bool = true) {
 		if (connecting || room != null) return;
 		leaveInternal();
 		connecting = true;
 		var addr = getDefaultServer();
 		Logs.infos('[Online] Creating room on ' + addr);
 		var useCodename:Bool = isCodenameServer();
+		var options = buildOptions();
+		options["isPrivate"] = isPrivate;
 		sys.thread.Thread.create(function() {
 			try {
 				client = new Client(addr);
 				if (useCodename) {
-					client.create("room", buildOptions(), CustomRoomState, function(err:HttpException, r:Room<CustomRoomState>) {
+					client.create("room", options, CustomRoomState, function(err:HttpException, r:Room<CustomRoomState>) {
 						_onJoin(err != null ? cast err : null, cast r, addr, onJoin);
 					});
 				} else {
-					client.create("room", buildOptions(), RoomState, function(err:HttpException, r:Room<RoomState>) {
+					client.create("room", options, RoomState, function(err:HttpException, r:Room<RoomState>) {
 						_onJoin(err != null ? cast err : null, cast r, addr, onJoin);
 					});
 				}

@@ -30,6 +30,8 @@ final class DiscordUtil
 	public static var config:#if DISCORD_RPC DiscordJson #else Dynamic #end = null;
 
 	public static var script:Script;
+	public static var joinGame:FlxTypedSignal<String->Void> = new FlxTypedSignal<String->Void>();
+	public static var joinRequest:FlxTypedSignal<DUser->Void> = new FlxTypedSignal<DUser->Void>();
 
 	// Constants
 	#if DISCORD_RPC
@@ -369,7 +371,9 @@ final class DiscordUtil
 	{
 		Logs.traceColored([Logs.getPrefix("Discord"), Logs.logText("Someone has just joined", GREEN)], INFO);
 
-		call("onJoinGame", [cast(joinSecret, String)]);
+		var secret:String = cast(joinSecret, String);
+		joinGame.dispatch(secret);
+		call("onJoinGame", [secret]);
 	}
 
 	private static function onSpectate(spectateSecret:cpp.ConstCharStar):Void
@@ -390,6 +394,7 @@ final class DiscordUtil
 		], INFO);
 
 		var req:DUser = DUser.initRaw(request);
+		joinRequest.dispatch(req);
 		call("onJoinRequest", [req]);
 	}
 
