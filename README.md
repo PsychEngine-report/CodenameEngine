@@ -84,6 +84,7 @@ The engine uses [HaxeFlixel](https://haxeflixel.com/) and mainly features:
 > More platforms will soon come, stay tuned!<br>
 > - [ ] **Web (HTML5) Support**
 > - [ ] **Mobile Support**
+> - [ ] **PS5 Support**
 
 <details>
   <summary><h2>How to download</h2></summary>
