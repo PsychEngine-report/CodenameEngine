@@ -36,7 +36,6 @@ class OnlineMenuState extends MusicBeatState {
 
 	var inputWait:Bool = false;
 	var daCoomCode:String = "";
-	var daRoomName:String = "";
 	var disableInput:Bool = false;
 	var _autoHost:Bool = false;
 	var _autoRoom:String = null;
@@ -49,11 +48,11 @@ class OnlineMenuState extends MusicBeatState {
 		if (autoRoom != null) daCoomCode = autoRoom;
 	}
 
-	function onRoomJoin(err:Bool) {
+	function onRoomJoin(err:Dynamic) {
 		LoadingScreen.toggle(false);
-		if (err) {
+		if (err != null) {
 			disableInput = false;
-			Alert.alert(Online.tr("menu.alertConnect", "Couldn't connect!"), "Connection failed");
+			Alert.alert(Online.tr("menu.alertConnect", "Couldn't connect!"), Std.string(err));
 			return;
 		}
 		FlxG.stage.removeEventListener(KeyboardEvent.KEY_DOWN, onKeyDown);
@@ -73,8 +72,6 @@ class OnlineMenuState extends MusicBeatState {
 	function getItemName(item:String):String {
 		if (curSelected == 0 && item == "JOIN" && inputWait)
 			return Online.tr("menu.joinCode", "JOIN CODE: {0}", [daCoomCode]);
-		if (curSelected == 1 && item == "HOST" && inputWait)
-			return Online.tr("menu.hostName", "ROOM NAME: {0}", [daRoomName]);
 		return getItemLabel(item);
 	}
 
@@ -292,7 +289,9 @@ class OnlineMenuState extends MusicBeatState {
 			case 0:
 				inputWait = true;
 			case 1:
-				inputWait = true;
+				disableInput = true;
+				LoadingScreen.toggle(true);
+				OnlineClient.createRoom(onRoomJoin);
 			case 2:
 				disableInput = true;
 				FlxG.switchState(new OnlineRoomListState());
@@ -336,11 +335,7 @@ class OnlineMenuState extends MusicBeatState {
 		var keyCode = e.keyCode;
 		if (keyCode == 46) return;
 		if (keyCode == 8) {
-			if (curSelected == 0 && daCoomCode.length > 0) {
-				daCoomCode = daCoomCode.substr(0, daCoomCode.length - 1);
-			} else if (curSelected == 1 && daRoomName.length > 0) {
-				daRoomName = daRoomName.substr(0, daRoomName.length - 1);
-			}
+			if (daCoomCode.length > 0) daCoomCode = daCoomCode.substr(0, daCoomCode.length - 1);
 			return;
 		}
 		if (keyCode == 13) {
@@ -350,39 +345,25 @@ class OnlineMenuState extends MusicBeatState {
 		if (keyCode == 27) {
 			inputWait = false;
 			disableInput = false;
-			daCoomCode = "";
-			daRoomName = "";
 			return;
 		}
 		if (keyCode == 86 && e.ctrlKey && Clipboard.text != null) {
-			if (curSelected == 0) daCoomCode += Clipboard.text;
-			else if (curSelected == 1) daRoomName += Clipboard.text;
+			daCoomCode += Clipboard.text;
 			return;
 		}
 		if (e.charCode > 0) {
 			var newText = String.fromCharCode(e.charCode);
 			if (!e.shiftKey) newText = newText.toLowerCase();
-			if (newText.length > 0) {
-				if (curSelected == 0) daCoomCode += newText;
-				else if (curSelected == 1) daRoomName += newText;
-			}
+			if (newText.length > 0) daCoomCode += newText;
 		}
 	}
 
 	function enterInput() {
 		inputWait = false;
-		if (curSelected == 0) {
-			if (daCoomCode.trim().length > 0) {
-				disableInput = true;
-				LoadingScreen.toggle(true);
-				OnlineClient.joinRoom(daCoomCode.trim(), onRoomJoin);
-			}
-		} else if (curSelected == 1) {
-			if (daRoomName.trim().length > 0) {
-				disableInput = true;
-				LoadingScreen.toggle(true);
-				OnlineClient.createRoom(daRoomName.trim(), onRoomJoin);
-			}
+		if (daCoomCode.trim().length > 0) {
+			disableInput = true;
+			LoadingScreen.toggle(true);
+			OnlineClient.joinRoom(daCoomCode.trim(), onRoomJoin);
 		}
 	}
 
