@@ -70,7 +70,7 @@ class Flags {
 	#end
 
 	// -- Codename Engine's GitHub Information --
-	public static var REPO_OWNER:String = "CodenameCrew";
+	public static var REPO_OWNER:String = "ArkoseLabs";
 	public static var REPO_NAME:String = "CodenameEngine";
 	public static var REPO_URL(get, never):String;
 	public static function get_REPO_URL():String { return 'https://github.com/$REPO_OWNER/$REPO_NAME'; }
@@ -106,9 +106,9 @@ class Flags {
 	@:lazy public static var VIDEO_EXT:Null<String> = null;
 	@:lazy public static var IMAGE_EXT:Null<String> = null;
 
-	public static var DEFAULT_DISCORD_LOGO_KEY:String = "icon";
-	public static var DEFAULT_DISCORD_CLIENT_ID:String = "1383853614589673472";
-	public static var DEFAULT_DISCORD_LOGO_TEXT:String = "Codename Engine";
+	public static var DEFAULT_DISCORD_LOGO_KEY:String = "icon_small";
+	public static var DEFAULT_DISCORD_CLIENT_ID:String = "1587836095020798125";
+	public static var DEFAULT_DISCORD_LOGO_TEXT:String = "Codename Engine Online";
 
 	@:also(funkin.game.Character.FALLBACK_CHARACTER)
 	public static var DEFAULT_CHARACTER:String = "bf";
